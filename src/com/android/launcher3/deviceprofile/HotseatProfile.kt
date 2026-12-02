@@ -55,7 +55,7 @@ data class HotseatProfile(
     val widthPx: Int, // not used in vertical bar layout
     val numShownIcons: Int,
     val columnSpan: Int,
-    val qsbWidth: Int, // only used when isQsbInline
+    val qsbWidth: Int,
     val borderSpace: Int,
     val isQsbInline: Boolean,
 ) {
@@ -145,14 +145,36 @@ data class HotseatProfile(
             isVerticalBarLayout: Boolean,
             numShownHotseatIconsParam: Int,
         ): HotseatWithBorderAndSpace {
-            if (!isScalableGrid)
+            if (!isScalableGrid) {
+                // Non-scalable phone grids (device_profiles.xml) lay the hotseat icons out in the
+                // workspace columns, so the QSB spans those columns like the non-inline QSB of
+                // scalable grids. Hotseat measures the QSB with this width, and since the
+                // workspace QSB was removed it is the only search bar: a width of 0 hid it on
+                // every phone. Two panels keep 0: their QSB width is not defined for these grids.
+                val qsbWidth =
+                    if (deviceProperties.isTwoPanels) 0
+                    else
+                        calculateQsbWidth(
+                            borderAndSpace =
+                                HotseatBorderAndSpace(
+                                    widthPx = 0,
+                                    columnSpan = inv.numColumns,
+                                    borderSpace = 0,
+                                ),
+                            workspaceProfile = workspaceProfile,
+                            inv = inv,
+                            panelCount = panelCount,
+                            numShownHotseatIcons = numShownHotseatIconsParam,
+                            isQsbInline = hotseatProfileInitialValues.isQsbInline,
+                        )
                 return HotseatWithBorderAndSpace(
                     widthPx = 0,
                     numShownIcons = numShownHotseatIconsParam,
                     columnSpan = inv.numColumns,
-                    qsbWidth = 0,
+                    qsbWidth = qsbWidth,
                     borderSpace = 0,
                 )
+            }
 
             var numShownHotseatIcons = numShownHotseatIconsParam
             var borderAndSpace =
