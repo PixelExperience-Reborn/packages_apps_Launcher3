@@ -37,4 +37,12 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <!-- PixelExperience: show or hide the search bar of the home screen. -->
+    <SwitchPreference
+        android:key="pref_show_search_bar"
+        android:title="@string/show_search_bar_title"
+        android:summary="@string/show_search_bar_description"
+        android:defaultValue="true"
+        android:persistent="true" />
+
 </androidx.preference.PreferenceScreen>

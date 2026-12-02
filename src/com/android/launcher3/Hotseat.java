@@ -25,6 +25,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.Gravity;
@@ -66,11 +67,13 @@ public class Hotseat extends CellLayout implements Insettable {
     public static final int ALPHA_CHANNEL_PREVIEW_RENDERER = 1;
     public static final int ALPHA_CHANNEL_TASKBAR_STASH = 2;
     public static final int ALPHA_CHANNEL_ASSISTANT_VISIBILITY = 3;
-    public static final int ALPHA_CHANNEL_CHANNELS_COUNT = 4;
+    public static final int ALPHA_CHANNEL_USER_SETTING = 4;
+    public static final int ALPHA_CHANNEL_CHANNELS_COUNT = 5;
 
     @Retention(RetentionPolicy.RUNTIME)
     @IntDef({ALPHA_CHANNEL_TASKBAR_ALIGNMENT, ALPHA_CHANNEL_PREVIEW_RENDERER,
-            ALPHA_CHANNEL_TASKBAR_STASH, ALPHA_CHANNEL_ASSISTANT_VISIBILITY})
+            ALPHA_CHANNEL_TASKBAR_STASH, ALPHA_CHANNEL_ASSISTANT_VISIBILITY,
+            ALPHA_CHANNEL_USER_SETTING})
     public @interface HotseatQsbAlphaId {
     }
 
@@ -99,6 +102,15 @@ public class Hotseat extends CellLayout implements Insettable {
 
     private final View mQsb;
 
+    /** PixelExperience: the setting that shows or hides the search bar (Launcher settings). */
+    public static final String SHOW_SEARCH_BAR_KEY = "pref_show_search_bar";
+    private final SharedPreferences.OnSharedPreferenceChangeListener mSearchBarListener =
+            (prefs, key) -> {
+                if (SHOW_SEARCH_BAR_KEY.equals(key)) {
+                    applySearchBarSetting();
+                }
+            };
+
     public Hotseat(Context context) {
         this(context, null);
     }
@@ -123,6 +135,30 @@ public class Hotseat extends CellLayout implements Insettable {
                 VIEW_TRANSLATE_X, ICONS_TRANSLATION_X_CHANNELS_COUNT, Float::sum);
         mQsbAlphaChannels = new MultiValueAlpha(mQsb, ALPHA_CHANNEL_CHANNELS_COUNT);
         mQsbAlphaChannels.setUpdateVisibility(true);
+    }
+
+    /**
+     * Shows or hides the search bar with the user's setting. Only its alpha changes, so the
+     * hotseat keeps its layout and the icons stay where they are.
+     */
+    private void applySearchBarSetting() {
+        boolean show = LauncherPrefs.getPrefs(getContext()).getBoolean(SHOW_SEARCH_BAR_KEY, true);
+        mQsbAlphaChannels.get(ALPHA_CHANNEL_USER_SETTING).setValue(show ? 1f : 0f);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        LauncherPrefs.getPrefs(getContext())
+                .registerOnSharedPreferenceChangeListener(mSearchBarListener);
+        applySearchBarSetting();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        LauncherPrefs.getPrefs(getContext())
+                .unregisterOnSharedPreferenceChangeListener(mSearchBarListener);
+        super.onDetachedFromWindow();
     }
 
     /** Provides translation X for hotseat icons for the channel. */

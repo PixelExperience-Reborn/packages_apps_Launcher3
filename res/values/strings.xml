@@ -708,4 +708,8 @@
     <string name="folder_creator_add" translatable="false">Add</string>
     <string name="folder_creator_cancel" translatable="false">Cancel</string>
 
+
+    <!-- PixelExperience: the option that shows or hides the search bar of the home screen -->
+    <string name="show_search_bar_title">Show search bar</string>
+    <string name="show_search_bar_description">The search bar at the bottom of the home screen</string>
 </resources>

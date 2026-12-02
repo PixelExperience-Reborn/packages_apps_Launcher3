@@ -275,4 +275,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Crear pantalla"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Elige una categoría para agregar apps y widgets desde tu teléfono"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Elegir diseño"</string>
+
+    <string name="show_search_bar_title">"Mostrar la barra de búsqueda"</string>
+    <string name="show_search_bar_description">"La barra de búsqueda de la parte inferior de la pantalla principal"</string>
 </resources>
