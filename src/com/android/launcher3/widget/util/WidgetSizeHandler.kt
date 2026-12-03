@@ -25,9 +25,9 @@ import android.os.Bundle
 import android.util.SizeF
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.util.Executors
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -38,7 +38,7 @@ open class WidgetSizeHandler
 constructor(
     @ApplicationContext private val context: Context,
     private val idp: InvariantDeviceProfile,
-    private val themePreference: ThemePreference,
+    private val prefs: LauncherPrefs,
 ) {
 
     /**
@@ -70,7 +70,7 @@ constructor(
             getHotseatQsbSizeOptions().apply {
                 putBoolean(
                     MONO_THEME_ENABLED,
-                    ThemePreference.MONO_THEME_VALUE == themePreference.value,
+                    prefs.get(LauncherPrefs.QSB_MONET_ENABLED),
                 )
                 // Used to disable the preview when qsb is masked in extreme battery saver mode.
                 putBoolean(USE_DISABLED_PREVIEW_WHEN_MASKED, true)
@@ -130,8 +130,13 @@ constructor(
     private fun getHotseatQsbSizeOptions(): Bundle {
         return getWidgetSizeOptionsInternal { profile ->
             val density = context.resources.displayMetrics.density
-            val widgetSizePx = WidgetSizes.getWidgetSizePx(profile, idp.numColumns, 1)
-            SizeF(widgetSizePx.width / density, profile.getHotseatProfile().qsbHeight / density)
+            val hotseat = profile.getHotseatProfile()
+            // QSB is measured by Hotseat, not by the workspace cell size.
+            // Keep the previous non-visible profile fallback (e.g. vertical phone layout).
+            val width =
+                if (!profile.isVerticalBarLayout() && hotseat.qsbWidth > 0) hotseat.qsbWidth
+                else WidgetSizes.getWidgetSizePx(profile, idp.numColumns, 1).width
+            SizeF(width / density, hotseat.qsbHeight / density)
         }
     }
 

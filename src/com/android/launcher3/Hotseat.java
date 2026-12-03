@@ -101,6 +101,7 @@ public class Hotseat extends CellLayout implements Insettable {
     private final MultiPropertyFactory mIconsTranslationXFactory;
 
     private final View mQsb;
+    private boolean mQsbVerticalLayout;
 
     /** PixelExperience: the setting that shows or hides the search bar (Launcher settings). */
     public static final String SHOW_SEARCH_BAR_KEY = "pref_show_search_bar";
@@ -143,7 +144,11 @@ public class Hotseat extends CellLayout implements Insettable {
      */
     private void applySearchBarSetting() {
         boolean show = LauncherPrefs.getPrefs(getContext()).getBoolean(SHOW_SEARCH_BAR_KEY, true);
-        mQsbAlphaChannels.get(ALPHA_CHANNEL_USER_SETTING).setValue(show ? 1f : 0f);
+        mQsbAlphaChannels.get(ALPHA_CHANNEL_USER_SETTING)
+                .setValue(show && !mQsbVerticalLayout ? 1f : 0f);
+        if (mQsbVerticalLayout) {
+            mQsb.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -305,9 +310,11 @@ public class Hotseat extends CellLayout implements Insettable {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
         DeviceProfile grid = mActivity.getDeviceProfile();
 
+        mQsbVerticalLayout = grid.isVerticalBarLayout();
+        // Reapply the preference and all alpha channels after an inset/layout change.
+        applySearchBarSetting();
         int topOverlap = 0;
-        if (grid.isVerticalBarLayout()) {
-            mQsb.setVisibility(View.GONE);
+        if (mQsbVerticalLayout) {
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             if (grid.isSeascape()) {
                 lp.gravity = Gravity.LEFT;
@@ -317,7 +324,6 @@ public class Hotseat extends CellLayout implements Insettable {
                 lp.width = grid.getHotseatProfile().getBarSizePx() + insets.right;
             }
         } else {
-            mQsb.setVisibility(View.VISIBLE);
             lp.gravity = Gravity.BOTTOM;
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
 

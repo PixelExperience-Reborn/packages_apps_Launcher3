@@ -45,4 +45,12 @@
         android:defaultValue="true"
         android:persistent="true" />
 
+    <SwitchPreference
+        android:key="pref_qsb_monet"
+        android:title="@string/qsb_monet_title"
+        android:summary="@string/qsb_monet_description"
+        android:defaultValue="false"
+        android:dependency="pref_show_search_bar"
+        android:persistent="true" />
+
 </androidx.preference.PreferenceScreen>

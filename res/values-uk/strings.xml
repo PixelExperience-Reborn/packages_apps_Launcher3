@@ -275,4 +275,9 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Створіть екран"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Виберіть категорію, щоб додати додатки й віджети зі свого телефона"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Виберіть макет"</string>
+
+    <string name="show_search_bar_title">Показувати рядок пошуку</string>
+    <string name="show_search_bar_description">Рядок пошуку в нижній частині головного екрана</string>
+    <string name="qsb_monet_title">Адаптивні кольори рядка пошуку</string>
+    <string name="qsb_monet_description">Використовувати системну колірну палітру для рядка пошуку</string>
 </resources>

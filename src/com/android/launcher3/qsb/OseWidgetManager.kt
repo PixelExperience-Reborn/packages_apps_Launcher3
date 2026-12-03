@@ -31,6 +31,8 @@ import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_RECONFIGURE_APPWIDGET
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
@@ -68,6 +70,12 @@ constructor(
     val views = mutableState.views.asListenable()
 
     private val executor = OSE_LOOPER
+    private val prefs = LauncherPrefs.get(context)
+    private val qsbThemeListener = LauncherPrefChangeListener { key ->
+        if (key == LauncherPrefs.QSB_MONET_ENABLED.sharedPrefKey) {
+            executor.execute { updateWidgetSizeAsync() }
+        }
+    }
 
     init {
         tracker.addCloseable(widgetHost.addCallbacks(mutableState))
@@ -77,6 +85,10 @@ constructor(
         idp.addOnChangeListener(idpListener)
         tracker.addCloseable(themePreference.forEach(executor) { updateWidgetSizeAsync() })
         tracker.addCloseable { idp.removeOnChangeListener(idpListener) }
+        prefs.addListener(qsbThemeListener, LauncherPrefs.QSB_MONET_ENABLED)
+        tracker.addCloseable {
+            prefs.removeListener(qsbThemeListener, LauncherPrefs.QSB_MONET_ENABLED)
+        }
     }
 
     private fun handleOseInfoUpdate(info: OSEInfo) {

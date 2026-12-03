@@ -27,10 +27,12 @@ import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.util.DaggerSingletonTracker
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.SandboxApplication
@@ -314,6 +316,38 @@ class OseWidgetManagerTest {
 
         // themePreference change triggers to update widget options.
         verify(sizeHandler, times(3)).updateHotseatQsbSizeRangesAsync(eq(widgetId), eq(executor))
+    }
+
+    @Test
+    fun onQsbMonetPreferenceChanged_updatesWidgetOptions() {
+        val widgetInfo = WidgetUtils.findWidgetProvider(false)
+        val widgetId = 2
+        doReturn(listOf(widgetInfo))
+            .whenever(widgetManager)
+            .getInstalledProvidersForPackage(eq(TEST_PKG), any())
+        doReturn(INVALID_APPWIDGET_ID).whenever(widgetHost).getBoundWidgetId()
+        doReturn(widgetId).whenever(widgetHost).allocateAppWidgetId()
+        doReturn(widgetId).whenever(widgetHost).getActiveWidgetId()
+
+        val prefs = LauncherPrefs.get(context)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {
+            prefs.put(LauncherPrefs.QSB_MONET_ENABLED, false)
+        }
+        createOseWidgetManager()
+        TestUtil.runOnExecutorSync(executor) {}
+        verify(sizeHandler, times(2)).updateHotseatQsbSizeRangesAsync(eq(widgetId), eq(executor))
+
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {
+            prefs.put(LauncherPrefs.QSB_MONET_ENABLED, true)
+        }
+        TestUtil.runOnExecutorSync(executor) {}
+        verify(sizeHandler, times(3)).updateHotseatQsbSizeRangesAsync(eq(widgetId), eq(executor))
+
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {
+            prefs.put(LauncherPrefs.QSB_MONET_ENABLED, false)
+        }
+        TestUtil.runOnExecutorSync(executor) {}
+        verify(sizeHandler, times(4)).updateHotseatQsbSizeRangesAsync(eq(widgetId), eq(executor))
     }
 
     private fun createOseWidgetManager() =
