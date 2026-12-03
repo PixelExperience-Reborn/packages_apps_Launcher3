@@ -320,6 +320,16 @@ data class HotseatProfileInitialValues(
                 hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
             }
 
+            // Keep the search widget anchored to the navigation inset; reserve space above it
+            // for the phone's dock instead of translating the icons independently of layout.
+            if (deviceProperties.isPhone && !isVerticalBarLayout && !isQsbInline &&
+                !deviceProperties.taskbarConfiguration.isTaskbarPresent
+            ) {
+                hotseatQsbSpace = max(
+                    hotseatQsbSpace, res.getDimensionPixelSize(R.dimen.qsb_phone_icon_gap)
+                )
+            }
+
             val barEdgePaddingPx = hotseatBarEdgePaddingPx
             val barWorkspaceSpacePx = hotseatBarWorkspaceSpacePx
             val qsbVisualHeight = hotseatQsbHeight - 2 * hotseatQsbShadowHeight
