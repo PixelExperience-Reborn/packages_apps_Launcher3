@@ -30,7 +30,6 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.dagger.NoOpLoggerModule
 import com.android.launcher3.dagger.PerDisplayModule
-import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.model.ModelInitializer
 import com.android.launcher3.model.data.LoaderParams
 import com.android.launcher3.organizer.dagger.NoOpGeneratorModule
@@ -150,8 +149,8 @@ constructor(
     constructor(
         @ApplicationContext context: Context,
         idp: InvariantDeviceProfile,
-        themePreference: ThemePreference,
-    ) : WidgetSizeHandler(context, idp, themePreference) {
+        prefs: LauncherPrefs,
+    ) : WidgetSizeHandler(context, idp, prefs) {
 
         override fun updateSizeRangesAsync(
             widgetId: Int,

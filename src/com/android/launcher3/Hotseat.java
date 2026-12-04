@@ -146,9 +146,9 @@ public class Hotseat extends CellLayout implements Insettable {
         boolean show = LauncherPrefs.getPrefs(getContext()).getBoolean(SHOW_SEARCH_BAR_KEY, true);
         mQsbAlphaChannels.get(ALPHA_CHANNEL_USER_SETTING)
                 .setValue(show && !mQsbVerticalLayout ? 1f : 0f);
-        if (mQsbVerticalLayout) {
-            mQsb.setVisibility(View.GONE);
-        }
+        // GONE in the vertical bar layout, and VISIBLE again when it comes back to the bottom:
+        // the alpha channel alone hides it without taking its touch area away
+        mQsb.setVisibility(mQsbVerticalLayout ? View.GONE : View.VISIBLE);
     }
 
     @Override
