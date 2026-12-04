@@ -31,6 +31,8 @@ import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.allapps.AllAppsStore
@@ -61,6 +63,26 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     internal var autoUpdateTag = true
 
+    // PixelExperience-Reborn: the search widget ignores the monoThemeEnabled option on this
+    // launcher, so with the themed search bar setting on the launcher draws its own bar
+    private val prefs = LauncherPrefs.get(context)
+    private var lastViews: RemoteViews? = null
+    private var themedBarShown = false
+
+    private fun isThemedBar() = prefs.get(LauncherPrefs.QSB_MONET_ENABLED)
+
+    private fun applyViews() {
+        if (isThemedBar()) {
+            // A broken RemoteViews makes the host show getErrorView, which is the themed bar
+            if (!themedBarShown) {
+                updateAppWidget(RemoteViews(context.packageName, 0))
+            }
+        } else {
+            themedBarShown = false
+            lastViews?.let { updateAppWidget(it) }
+        }
+    }
+
     init {
         activityContext.appWidgetHolder?.onViewCreationCallback?.accept(this)
         setOnLongClickListener {
@@ -88,6 +110,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 setAppWidget(INVALID_APPWIDGET_ID, it)
                 // We will get valid updateAppWidget remoteview call from OseWidgetManager again.
                 // This is only for resetting the remoteviews using a broken remote view.
+                themedBarShown = false
                 updateAppWidget(RemoteViews(context.packageName, 0))
                 if (autoUpdateTag) tag = getTagInfo(it)
                 Log.i(TAG, "setAppWidget providerInfo=$it")
@@ -95,10 +118,16 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         )
         closeActions.add(
             oseWidgetManager.views.forEach(activityContext.uiExecutor) {
-                updateAppWidget(it)
-                Log.i(TAG, "updateAppWidget view=$it")
+                lastViews = it
+                applyViews()
+                Log.i(TAG, "updateAppWidget view=$it themed=${isThemedBar()}")
             }::close
         )
+        val themeListener = LauncherPrefChangeListener { key ->
+            if (key == LauncherPrefs.QSB_MONET_ENABLED.sharedPrefKey) post { applyViews() }
+        }
+        prefs.addListener(themeListener, LauncherPrefs.QSB_MONET_ENABLED)
+        closeActions.add { prefs.removeListener(themeListener, LauncherPrefs.QSB_MONET_ENABLED) }
     }
 
     override fun onDetachedFromWindow() {
@@ -119,6 +148,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     @SuppressLint("UseCompatLoadingForDrawables")
     override fun getErrorView(): View {
+        if (isThemedBar()) {
+            themedBarShown = true
+            return createThemedBar()
+        }
         val view =
             View.inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
         val oseInfo = context.appComponent.getOseManager().oseInfo.value
@@ -177,6 +210,25 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         return view
     }
 
+    private fun createThemedBar(): View {
+        val root = View.inflate(context, R.layout.qsb_themed_bar, null)
+        val oseInfo = context.appComponent.getOseManager().oseInfo.value
+        val pkg = if (oseInfo.isOseConfigured) oseInfo.pkg else null
+        root.findViewById<View>(R.id.qsb_themed_bar).apply {
+            setOnClickIntent(
+                Intent(GLOBAL_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
+            )
+            setOnLongClickListener { this@OseWidgetView.performLongClick() }
+        }
+        root.findViewById<View>(R.id.qsb_themed_mic).apply {
+            setOnClickIntent(
+                Intent(VOICE_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
+            )
+            setOnLongClickListener { this@OseWidgetView.performLongClick() }
+        }
+        return root
+    }
+
     fun View.setOnClickIntent(intent: Intent) = setOnClickListener {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         if (intent.action == Intent.ACTION_VIEW) {
@@ -205,6 +257,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     companion object {
         private const val TAG = "OseWidgetView"
+        private const val GLOBAL_SEARCH_ACTION = "android.search.action.GLOBAL_SEARCH"
+        private const val VOICE_SEARCH_ACTION = "android.speech.action.WEB_SEARCH"
 
         private val STABLE_ID = Object()
 

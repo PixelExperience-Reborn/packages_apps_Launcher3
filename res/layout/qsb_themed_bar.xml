@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: search bar drawn by the launcher in the system color palette,
+     used instead of the search widget when the themed search bar setting is on -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/qsb_themed_bar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/qsb_default_widget_height"
+        android:layout_gravity="center_vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/abandoned_search"
+        android:background="@drawable/bg_ose_default"
+        android:backgroundTint="@color/materialColorPrimaryContainer">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="@dimen/qsb_search_icon_padding_end"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_allapps_search"
+            android:tint="@color/materialColorOnPrimaryContainer" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="@string/abandoned_search"
+            android:importantForAccessibility="no"
+            style="@style/QsbWidgetText"
+            android:textColor="@color/materialColorOnPrimaryContainer" />
+
+        <ImageView
+            android:id="@+id/qsb_themed_mic"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/abandoned_search"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_qsb_mic"
+            android:tint="@color/materialColorOnPrimaryContainer" />
+    </LinearLayout>
+</FrameLayout>
