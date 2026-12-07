@@ -103,4 +103,8 @@
     <!-- View tag key used to store SpringAnimation data. -->
     <item type="id" name="spring_animation_tag" />
 
+    <!-- PixelExperience-Reborn: accessibility actions of the all apps search box -->
+    <item type="id" name="action_qsb_voice_search" />
+    <item type="id" name="action_qsb_lens" />
+
 </resources>

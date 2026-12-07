@@ -425,6 +425,10 @@
     <dimen name="qsb_themed_bar_padding_end">6dp</dimen>
     <dimen name="qsb_themed_bar_icon_size">24dp</dimen>
     <dimen name="qsb_themed_bar_button_padding">12dp</dimen>
+    <!-- PixelExperience-Reborn: the all apps search box with the Google app as search engine. -->
+    <dimen name="all_apps_search_logo_margin">16dp</dimen>
+    <dimen name="all_apps_search_text_margin">12dp</dimen>
+    <dimen name="all_apps_search_buttons_margin">4dp</dimen>
     <dimen name="min_hotseat_icon_space">18dp</dimen>
     <dimen name="max_hotseat_icon_space">50dp</dimen>
     <dimen name="min_hotseat_qsb_width">0dp</dimen>

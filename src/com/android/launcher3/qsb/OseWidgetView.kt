@@ -214,10 +214,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     private fun createThemedBar(): View {
         val root = View.inflate(context, R.layout.qsb_themed_bar, null)
-        // The same search engine as the widget of OseWidgetManager: the configured one, or the
-        // default search package (the global search activity) when none is configured.
-        val pkg = context.appComponent.getOseManager().oseInfo.value.pkg
-        val isGoogle = pkg == GOOGLE_APP_PACKAGE
+        val pkg = QsbActions.searchPackage(context)
+        val isGoogle = QsbActions.isGoogle(pkg)
         root.findViewById<View>(R.id.qsb_themed_bar).apply {
             setOnClickIntent(
                 Intent(GLOBAL_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
@@ -235,36 +233,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         // Every button opens what it shows, or is not shown: AI Mode and visual search only
         // with the Google app, voice search with any engine that handles it.
         root.findViewById<View>(R.id.qsb_themed_ai_mode)
-            .bindStart(if (isGoogle) aiModeIntent() else null)
-        val voiceSearch = Intent(VOICE_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
-        root.findViewById<View>(R.id.qsb_themed_mic).bindStart(voiceSearch.resolved())
+            .bindStart(if (isGoogle) QsbActions.aiModeIntent(context) else null)
+        root.findViewById<View>(R.id.qsb_themed_mic)
+            .bindStart(QsbActions.voiceSearchIntent(context, pkg))
         root.findViewById<View>(R.id.qsb_themed_lens)
-            .bindStart(if (isGoogle) lensIntent() else null)
+            .bindStart(if (isGoogle) QsbActions.lensIntent(context) else null)
         return root
     }
-
-    private fun Intent.resolved(): Intent? =
-        takeIf {
-            runCatching {
-                    context.packageManager.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY)
-                }
-                .getOrNull() != null
-        }
-
-    /** AI Mode is the Google search page with udm=50, opened in the Google app when it can. */
-    private fun aiModeIntent(): Intent? {
-        val page = Intent(Intent.ACTION_VIEW, AI_MODE_URL.toUri())
-        return Intent(page).setPackage(GOOGLE_APP_PACKAGE).resolved() ?: page.resolved()
-    }
-
-    /** Visual search of the Google app, or the standalone Lens app when only it is installed. */
-    private fun lensIntent(): Intent? =
-        sequenceOf(
-                Intent(Intent.ACTION_VIEW, LENS_URI.toUri()).setPackage(GOOGLE_APP_PACKAGE),
-                Intent(Intent.ACTION_VIEW, LENS_APP_URI.toUri()).setPackage(GOOGLE_APP_PACKAGE),
-                Intent.makeMainActivity(ComponentName(LENS_PACKAGE, LENS_ACTIVITY)),
-            )
-            .firstNotNullOfOrNull { it.resolved() }
 
     private fun View.bindStart(intent: Intent?) {
         if (intent == null) {
@@ -272,14 +247,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             return
         }
         setOnClickListener {
-            val launch =
-                Intent(intent)
-                    .addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                    )
             activityContext.startActivitySafely(
                 this@OseWidgetView,
-                launch,
+                QsbActions.launchIntent(intent),
                 this@OseWidgetView.tag as? ItemInfo,
             )
         }
@@ -315,14 +285,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     companion object {
         private const val TAG = "OseWidgetView"
         private const val GLOBAL_SEARCH_ACTION = "android.search.action.GLOBAL_SEARCH"
-        private const val VOICE_SEARCH_ACTION = "android.speech.action.WEB_SEARCH"
-        private const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
-        private const val AI_MODE_URL = "https://www.google.com/search?udm=50"
-        private const val LENS_URI = "google://lens"
-        private const val LENS_APP_URI = "googleapp://lens"
-        private const val LENS_PACKAGE = "com.google.ar.lens"
-        private const val LENS_ACTIVITY =
-            "com.google.vr.apps.ornament.app.lens.LensLauncherActivity"
 
         private val STABLE_ID = Object()
 
