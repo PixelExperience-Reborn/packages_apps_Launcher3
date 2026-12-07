@@ -420,6 +420,11 @@
     <dimen name="qsb_search_icon_tap_size">48dp</dimen>
     <dimen name="qsb_search_icon_padding_start">10dp</dimen>
     <dimen name="qsb_search_icon_padding_end">8dp</dimen>
+    <!-- PixelExperience-Reborn: the themed search bar, laid out as the Pixel search bar. -->
+    <dimen name="qsb_themed_bar_padding_start">16dp</dimen>
+    <dimen name="qsb_themed_bar_padding_end">6dp</dimen>
+    <dimen name="qsb_themed_bar_icon_size">24dp</dimen>
+    <dimen name="qsb_themed_bar_button_padding">12dp</dimen>
     <dimen name="min_hotseat_icon_space">18dp</dimen>
     <dimen name="max_hotseat_icon_space">50dp</dimen>
     <dimen name="min_hotseat_qsb_width">0dp</dimen>

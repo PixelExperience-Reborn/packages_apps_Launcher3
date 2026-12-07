@@ -280,4 +280,6 @@
     <string name="show_search_bar_description">Строка поиска в нижней части главного экрана</string>
     <string name="qsb_monet_title">Адаптивные цвета строки поиска</string>
     <string name="qsb_monet_description">Использовать системную цветовую палитру для строки поиска</string>
+    <string name="qsb_voice_search">Голосовой поиск</string>
+    <string name="qsb_ai_mode">Режим ИИ</string>
 </resources>

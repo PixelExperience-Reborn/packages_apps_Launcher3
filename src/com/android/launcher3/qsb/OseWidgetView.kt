@@ -23,10 +23,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Process.myUserHandle
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import android.widget.ImageView
 import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -212,21 +214,76 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     private fun createThemedBar(): View {
         val root = View.inflate(context, R.layout.qsb_themed_bar, null)
-        val oseInfo = context.appComponent.getOseManager().oseInfo.value
-        val pkg = if (oseInfo.isOseConfigured) oseInfo.pkg else null
+        // The same search engine as the widget of OseWidgetManager: the configured one, or the
+        // default search package (the global search activity) when none is configured.
+        val pkg = context.appComponent.getOseManager().oseInfo.value.pkg
+        val isGoogle = pkg == GOOGLE_APP_PACKAGE
         root.findViewById<View>(R.id.qsb_themed_bar).apply {
             setOnClickIntent(
                 Intent(GLOBAL_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
             )
             setOnLongClickListener { this@OseWidgetView.performLongClick() }
         }
-        root.findViewById<View>(R.id.qsb_themed_mic).apply {
-            setOnClickIntent(
-                Intent(VOICE_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
-            )
-            setOnLongClickListener { this@OseWidgetView.performLongClick() }
+        // The Google "G" belongs to the Google app; any other search engine gets the search icon.
+        root.findViewById<ImageView>(R.id.qsb_themed_logo).apply {
+            if (!isGoogle) {
+                setImageResource(R.drawable.ic_allapps_search)
+                val tint = context.getColor(R.color.materialColorOnPrimaryContainer)
+                imageTintList = ColorStateList.valueOf(tint)
+            }
         }
+        // Every button opens what it shows, or is not shown: AI Mode and visual search only
+        // with the Google app, voice search with any engine that handles it.
+        root.findViewById<View>(R.id.qsb_themed_ai_mode)
+            .bindStart(if (isGoogle) aiModeIntent() else null)
+        val voiceSearch = Intent(VOICE_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
+        root.findViewById<View>(R.id.qsb_themed_mic).bindStart(voiceSearch.resolved())
+        root.findViewById<View>(R.id.qsb_themed_lens)
+            .bindStart(if (isGoogle) lensIntent() else null)
         return root
+    }
+
+    private fun Intent.resolved(): Intent? =
+        takeIf {
+            runCatching {
+                    context.packageManager.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY)
+                }
+                .getOrNull() != null
+        }
+
+    /** AI Mode is the Google search page with udm=50, opened in the Google app when it can. */
+    private fun aiModeIntent(): Intent? {
+        val page = Intent(Intent.ACTION_VIEW, AI_MODE_URL.toUri())
+        return Intent(page).setPackage(GOOGLE_APP_PACKAGE).resolved() ?: page.resolved()
+    }
+
+    /** Visual search of the Google app, or the standalone Lens app when only it is installed. */
+    private fun lensIntent(): Intent? =
+        sequenceOf(
+                Intent(Intent.ACTION_VIEW, LENS_URI.toUri()).setPackage(GOOGLE_APP_PACKAGE),
+                Intent(Intent.ACTION_VIEW, LENS_APP_URI.toUri()).setPackage(GOOGLE_APP_PACKAGE),
+                Intent.makeMainActivity(ComponentName(LENS_PACKAGE, LENS_ACTIVITY)),
+            )
+            .firstNotNullOfOrNull { it.resolved() }
+
+    private fun View.bindStart(intent: Intent?) {
+        if (intent == null) {
+            visibility = View.GONE
+            return
+        }
+        setOnClickListener {
+            val launch =
+                Intent(intent)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                    )
+            activityContext.startActivitySafely(
+                this@OseWidgetView,
+                launch,
+                this@OseWidgetView.tag as? ItemInfo,
+            )
+        }
+        setOnLongClickListener { this@OseWidgetView.performLongClick() }
     }
 
     fun View.setOnClickIntent(intent: Intent) = setOnClickListener {
@@ -259,6 +316,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         private const val TAG = "OseWidgetView"
         private const val GLOBAL_SEARCH_ACTION = "android.search.action.GLOBAL_SEARCH"
         private const val VOICE_SEARCH_ACTION = "android.speech.action.WEB_SEARCH"
+        private const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
+        private const val AI_MODE_URL = "https://www.google.com/search?udm=50"
+        private const val LENS_URI = "google://lens"
+        private const val LENS_APP_URI = "googleapp://lens"
+        private const val LENS_PACKAGE = "com.google.ar.lens"
+        private const val LENS_ACTIVITY =
+            "com.google.vr.apps.ornament.app.lens.LensLauncherActivity"
 
         private val STABLE_ID = Object()
 

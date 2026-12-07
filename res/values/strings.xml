@@ -715,4 +715,9 @@
 
     <string name="qsb_monet_title">Themed search bar</string>
     <string name="qsb_monet_description">Use the system color palette for the search bar</string>
+
+    <!-- PixelExperience-Reborn: the buttons of the themed search bar -->
+    <string name="qsb_voice_search">Voice search</string>
+    <string name="qsb_ai_mode">AI Mode</string>
+    <string name="qsb_lens" translatable="false">Google Lens</string>
 </resources>

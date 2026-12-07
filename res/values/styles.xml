@@ -222,6 +222,18 @@
         <item name="android:textAppearance">?android:textAppearanceMedium</item>
     </style>
 
+    <!-- PixelExperience-Reborn: the buttons at the end of the themed search bar. -->
+    <style name="QsbThemedBarButton">
+        <item name="android:layout_width">@dimen/qsb_search_icon_tap_size</item>
+        <item name="android:layout_height">@dimen/qsb_search_icon_tap_size</item>
+        <item name="android:padding">@dimen/qsb_themed_bar_button_padding</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/materialColorOnPrimaryContainer</item>
+    </style>
+
     <!-- Theme for the widget container. -->
     <style name="WidgetContainerTheme" parent="@android:style/Theme.DeviceDefault.Settings">
         <item name="android:colorPrimaryDark">#E8EAED</item>
