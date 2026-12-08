@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: AI Mode of the search bar of the home screen, a magnifier with a
+     sparkle at its upper right, in tones of the system palette. Tinted with one color when the
+     search bar is not themed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Ring around (10, 13.2), open at its upper right: from the top to the lower left, then
+         through the bottom -->
+    <path
+        android:strokeColor="@color/qsb_bar_icon_dim"
+        android:strokeWidth="2.2"
+        android:pathData="M10,7.8A5.4,5.4 0,0 0,5.32 15.9" />
+    <path
+        android:strokeColor="@color/qsb_bar_icon"
+        android:strokeWidth="2.2"
+        android:pathData="M5.32,15.9A5.4,5.4 0,0 0,15.22 14.6" />
+    <!-- Handle -->
+    <path
+        android:strokeColor="@color/qsb_bar_icon_dim"
+        android:strokeWidth="2.2"
+        android:pathData="M14.4,17.6L19.6,22.8" />
+    <!-- Sparkle -->
+    <path
+        android:fillColor="@color/qsb_bar_icon_accent"
+        android:pathData="M17.6,1.9Q18.1,6.6 22.8,7.1Q18.1,7.6 17.6,12.3Q17.1,7.6 12.4,7.1Q17.1,6.6 17.6,1.9Z" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: the tray of the search bar of the home screen, fully rounded. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/qsb_widget_height" />
+    <solid android:color="@color/qsb_bar_tray" />
+</shape>

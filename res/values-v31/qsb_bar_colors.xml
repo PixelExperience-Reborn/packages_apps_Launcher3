@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: colors of the search bar of the home screen (layout/qsb_bar), tones
+     of the system palette of the wallpaper, light theme. -->
+<resources>
+    <!-- The tray holding the search field and the AI Mode button: secondary, tone 90. -->
+    <color name="qsb_bar_tray">@android:color/system_accent2_100</color>
+    <!-- The search field and the AI Mode button: neutral, tone 99. -->
+    <color name="qsb_bar_field">@android:color/system_neutral1_10</color>
+    <!-- The icons: black on the light field, and the brightest tone of the themed icons. -->
+    <color name="qsb_bar_icon">@android:color/system_neutral1_900</color>
+    <!-- The other tones of the themed icons: tertiary 40, neutral variant 50 and 60. -->
+    <color name="qsb_bar_icon_accent">@android:color/system_accent3_600</color>
+    <color name="qsb_bar_icon_tone">@android:color/system_neutral2_500</color>
+    <color name="qsb_bar_icon_dim">@android:color/system_neutral2_400</color>
+</resources>

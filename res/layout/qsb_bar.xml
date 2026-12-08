@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: the search bar of the home screen, drawn by the launcher instead of
+     the search widget and laid out as the Pixel search bar: a tray in the color of the wallpaper
+     holding the search field (the logo of the search engine, voice search and visual search) and
+     the round AI Mode button. The themed search bar setting only changes the colors of the
+     icons (OseWidgetView). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/qsb_bar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/qsb_bar_padding"
+    android:background="@drawable/bg_qsb_bar_tray"
+    android:clickable="true"
+    android:importantForAccessibility="no">
+
+    <LinearLayout
+        android:id="@+id/qsb_bar_field"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/qsb_bar_field_height"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/qsb_bar_logo_margin"
+        android:paddingEnd="@dimen/qsb_bar_field_padding_end"
+        android:background="@drawable/bg_qsb_bar_field"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/abandoned_search">
+
+        <ImageView
+            android:id="@+id/qsb_bar_logo"
+            android:layout_width="@dimen/qsb_themed_bar_icon_size"
+            android:layout_height="@dimen/qsb_themed_bar_icon_size"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_qsb_google_g" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/qsb_bar_mic"
+            style="@style/QsbBarButton"
+            android:contentDescription="@string/qsb_voice_search"
+            android:src="@drawable/ic_qsb_bar_mic" />
+
+        <ImageView
+            android:id="@+id/qsb_bar_lens"
+            style="@style/QsbBarButton"
+            android:contentDescription="@string/qsb_lens"
+            android:src="@drawable/ic_qsb_bar_lens" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/qsb_bar_ai_mode"
+        android:layout_width="@dimen/qsb_bar_field_height"
+        android:layout_height="@dimen/qsb_bar_field_height"
+        android:layout_marginStart="@dimen/qsb_bar_gap"
+        android:scaleType="center"
+        android:background="@drawable/bg_qsb_bar_circle"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/qsb_ai_mode"
+        android:src="@drawable/ic_qsb_bar_ai_mode" />
+</LinearLayout>

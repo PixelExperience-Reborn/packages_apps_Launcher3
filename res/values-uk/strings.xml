@@ -279,7 +279,7 @@
     <string name="show_search_bar_title">Показувати рядок пошуку</string>
     <string name="show_search_bar_description">Рядок пошуку в нижній частині головного екрана</string>
     <string name="qsb_monet_title">Адаптивні кольори рядка пошуку</string>
-    <string name="qsb_monet_description">Використовувати системну колірну палітру для рядка пошуку</string>
+    <string name="qsb_monet_description">Значки рядка пошуку в кольорах системної палітри</string>
     <string name="qsb_voice_search">Голосовий пошук</string>
     <string name="qsb_ai_mode">Режим ШІ</string>
 </resources>

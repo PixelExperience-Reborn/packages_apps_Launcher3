@@ -18,8 +18,9 @@ package com.android.launcher3.qsb
 
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
-import android.widget.RemoteViews
+import android.view.View
 import androidx.test.annotation.UiThreadTest
+import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
@@ -29,6 +30,8 @@ import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.WidgetUtils
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -62,9 +65,7 @@ class OseWidgetViewTest {
     private lateinit var mVut: OseWidgetView
 
     private val widgetInfo = WidgetUtils.findWidgetProvider(false)
-    private val remoteView = RemoteViews(widgetInfo.provider.packageName, 0)
     private val mockProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(widgetInfo)
-    private val mockRemoteViews = MutableListenableRef(remoteView)
     private val capturedRunnables = mutableListOf<Runnable>()
 
     @Before
@@ -81,7 +82,6 @@ class OseWidgetViewTest {
         doNothing().whenever(mVut).setAppWidget(any(), any())
 
         doReturn(mockProviderInfo).whenever(oseWidgetManager).providerInfo
-        doReturn(mockRemoteViews).whenever(oseWidgetManager).views
         doAnswer { invocation -> capturedRunnables.add(invocation.getArgument(0)) }
             .whenever(closeActionList)
             .add(any())
@@ -97,8 +97,11 @@ class OseWidgetViewTest {
     fun when_view_attachedToWindow() {
         mVut.attachedToWindow()
         verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
-        verify(mVut).updateAppWidget(remoteView)
+        // The launcher shows its own search bar: a broken remote view makes the host show it.
+        verify(mVut, times(1)).updateAppWidget(any())
+        assertNotNull(mVut.findViewById<View>(R.id.qsb_bar))
         verify(mVut.closeActions).executeAllAndClear()
+        // The provider info and the themed search bar setting.
         verify(mVut.closeActions, times(2)).add(any())
     }
 
@@ -106,12 +109,15 @@ class OseWidgetViewTest {
     fun when_providerInfo_changes() {
         mVut.attachedToWindow()
         verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        val bar = mVut.findViewById<View>(R.id.qsb_bar)
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         mockProviderInfo.dispatchValue(newWidgetInfo)
 
         verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, newWidgetInfo)
-        verify(mVut, times(1)).updateAppWidget(remoteView)
+        // The search bar is bound again to the search engine, not shown again.
+        verify(mVut, times(1)).updateAppWidget(any())
+        assertSame(bar, mVut.findViewById<View>(R.id.qsb_bar))
     }
 
     @Test
@@ -124,19 +130,6 @@ class OseWidgetViewTest {
         verify(mVut, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
         // Verify that setAppWidget calls is followed by broken remoteView call.
         verify(mVut, atLeastOnce()).updateAppWidget(any())
-    }
-
-    @Test
-    fun when_remoteView_changes() {
-        mVut.attachedToWindow()
-        verify(mVut).updateAppWidget(remoteView)
-
-        val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
-        val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
-        mockRemoteViews.dispatchValue(newRemoteView)
-
-        verify(mVut, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
-        verify(mVut).updateAppWidget(newRemoteView)
     }
 
     @Test
@@ -155,25 +148,5 @@ class OseWidgetViewTest {
         mockProviderInfo.dispatchValue(anotherWidgetInfo)
         // setAppWidget is not called since view is detached even though providerInfo changes
         verify(mVut, times(1)).setAppWidget(any(), any())
-    }
-
-    @Test
-    fun when_remoteView_changes_after_view_detachedFromWindow() {
-        mVut.attachedToWindow()
-        verify(mVut, times(2)).updateAppWidget(any())
-        mVut.detachedFromWindow()
-        verify(mVut.closeActions, times(2)).executeAllAndClear()
-
-        val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
-        val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
-        mockRemoteViews.dispatchValue(newRemoteView)
-        // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mVut, times(2)).updateAppWidget(any())
-
-        val anotherWidgetInfo = WidgetUtils.findWidgetProvider(false)
-        val anotherRemoteView = RemoteViews(anotherWidgetInfo.provider.packageName, 0)
-        mockRemoteViews.dispatchValue(anotherRemoteView)
-        // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mVut, times(2)).updateAppWidget(any())
     }
 }

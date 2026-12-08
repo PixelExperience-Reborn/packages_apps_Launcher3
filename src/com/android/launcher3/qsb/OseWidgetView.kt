@@ -16,34 +16,27 @@
 
 package com.android.launcher3.qsb
 
-import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.os.Process.myUserHandle
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
-import androidx.core.net.toUri
-import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.allapps.AllAppsStore
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.popup.PopupContainer
-import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.ViewEx.registerLifecycleTask
@@ -53,6 +46,9 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView
 /**
  * Renders the On-device search engine's widget [RemoteViews] based on [AppWidgetProviderInfo] by
  * listening to OSE changes through [OseWidgetManager]
+ *
+ * PixelExperience-Reborn: shows the search bar drawn by the launcher in place of the
+ * [RemoteViews] of the widget.
  */
 class OseWidgetView
 @JvmOverloads
@@ -65,23 +61,21 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     internal var autoUpdateTag = true
 
-    // PixelExperience-Reborn: the search widget ignores the monoThemeEnabled option on this
-    // launcher, so with the themed search bar setting on the launcher draws its own bar
+    // PixelExperience-Reborn: the launcher draws the search bar itself (layout/qsb_bar), laid out
+    // as the Pixel search bar, instead of the widget of the search engine, which ignores the
+    // monoThemeEnabled option on this launcher. The themed search bar setting draws its icons in
+    // tones of the system palette; off, the Google "G" has its own colors and the other icons the
+    // color of the text, black in the light theme and white in the dark one.
     private val prefs = LauncherPrefs.get(context)
-    private var lastViews: RemoteViews? = null
-    private var themedBarShown = false
-
-    private fun isThemedBar() = prefs.get(LauncherPrefs.QSB_MONET_ENABLED)
+    private var bar: View? = null
 
     private fun applyViews() {
-        if (isThemedBar()) {
-            // A broken RemoteViews makes the host show getErrorView, which is the themed bar
-            if (!themedBarShown) {
-                updateAppWidget(RemoteViews(context.packageName, 0))
-            }
+        val bar = bar?.takeIf { it.parent === this }
+        if (bar == null) {
+            // A broken RemoteViews makes the host show getErrorView, which is the search bar
+            updateAppWidget(RemoteViews(context.packageName, 0))
         } else {
-            themedBarShown = false
-            lastViews?.let { updateAppWidget(it) }
+            bindBar(bar)
         }
     }
 
@@ -110,19 +104,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         closeActions.add(
             oseWidgetManager.providerInfo.forEach(activityContext.uiExecutor) {
                 setAppWidget(INVALID_APPWIDGET_ID, it)
-                // We will get valid updateAppWidget remoteview call from OseWidgetManager again.
-                // This is only for resetting the remoteviews using a broken remote view.
-                themedBarShown = false
-                updateAppWidget(RemoteViews(context.packageName, 0))
+                // The search engine may have changed: bind the search bar to the current one
+                applyViews()
                 if (autoUpdateTag) tag = getTagInfo(it)
                 Log.i(TAG, "setAppWidget providerInfo=$it")
-            }::close
-        )
-        closeActions.add(
-            oseWidgetManager.views.forEach(activityContext.uiExecutor) {
-                lastViews = it
-                applyViews()
-                Log.i(TAG, "updateAppWidget view=$it themed=${isThemedBar()}")
             }::close
         )
         val themeListener = LauncherPrefChangeListener { key ->
@@ -148,104 +133,64 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         return true
     }
 
-    @SuppressLint("UseCompatLoadingForDrawables")
     override fun getErrorView(): View {
-        if (isThemedBar()) {
-            themedBarShown = true
-            return createThemedBar()
-        }
-        val view =
-            View.inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
-        val oseInfo = context.appComponent.getOseManager().oseInfo.value
-        val osePkg: String? =
-            when {
-                oseInfo.isOseConfigured -> oseInfo.pkg
-                else -> null
-            }
-
+        val bar = View.inflate(context, R.layout.qsb_bar, null)
+        this.bar = bar
+        bindBar(bar)
+        // Installing, updating or removing apps changes what the buttons can open
         val appsStore = activityContext.activityComponent.appsStore
-        val title = context.getText(R.string.abandoned_search)
-        val updateListener =
-            AllAppsStore.OnUpdateListener {
-                val appInfo =
-                    osePkg
-                        ?.let {
-                            appsStore.getApp(
-                                ComponentKey(ComponentName(osePkg, ""), myUserHandle()),
-                                AppInfo.PACKAGE_KEY_COMPARATOR,
-                            )
-                        }
-                        ?.clone()
-
-                if (appInfo == null) {
-                    view.tag = null
-                    view.applyIconAndLabel(
-                        context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
-                            setTint(context.getColor(R.color.materialColorOnSurface))
-                        },
-                        title,
-                        null,
-                    )
-                    // Since we don't have a valid appInfo, just open the default browser
-                    // Set the data to a blank page uri
-                    view.setOnClickIntent(Intent(Intent.ACTION_VIEW).setData("http://".toUri()))
-                } else {
-                    appInfo.title = title
-                    view.applyFromApplicationInfo(appInfo)
-                    view.setOnClickIntent(
-                        when {
-                            // Launch search intent.
-                            oseInfo.supportsSearchIntent ->
-                                Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
-                            // Launch main activity
-                            else -> appInfo.intent
-                        }
-                    )
-                }
-            }
-
-        updateListener.onAppsUpdated()
-        view.registerLifecycleTask {
+        val updateListener = AllAppsStore.OnUpdateListener { bindBar(bar) }
+        bar.registerLifecycleTask {
             appsStore.addUpdateListener(updateListener)
             SafeCloseable { appsStore.removeUpdateListener(updateListener) }
         }
-        return view
+        return bar
     }
 
-    private fun createThemedBar(): View {
-        val root = View.inflate(context, R.layout.qsb_themed_bar, null)
+    /**
+     * Binds the search bar to the search engine: the Google "G", or the search icon for any other
+     * engine, then voice search, visual search and AI Mode, each one shown only when it opens
+     * something: AI Mode and visual search only with the Google app, voice search with any engine
+     * that handles it. Tapping the bar opens the global search of the engine, a long press the
+     * search bar menu.
+     */
+    private fun bindBar(bar: View) {
         val pkg = QsbActions.searchPackage(context)
         val isGoogle = QsbActions.isGoogle(pkg)
-        root.findViewById<View>(R.id.qsb_themed_bar).apply {
-            setOnClickIntent(
-                Intent(GLOBAL_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
-            )
-            setOnLongClickListener { this@OseWidgetView.performLongClick() }
-        }
-        // The Google "G" belongs to the Google app; any other search engine gets the search icon.
-        root.findViewById<ImageView>(R.id.qsb_themed_logo).apply {
-            if (!isGoogle) {
-                setImageResource(R.drawable.ic_allapps_search)
-                val tint = context.getColor(R.color.materialColorOnPrimaryContainer)
-                imageTintList = ColorStateList.valueOf(tint)
+        val themed = prefs.get(LauncherPrefs.QSB_MONET_ENABLED)
+        val textColor = ColorStateList.valueOf(context.getColor(R.color.qsb_bar_icon))
+        // The icons are drawn in tones of the system palette; a tint makes them of one color
+        val iconTint = if (themed) null else textColor
+        val search = Intent(GLOBAL_SEARCH_ACTION).apply { pkg?.let { setPackage(it) } }
+        for (id in intArrayOf(R.id.qsb_bar, R.id.qsb_bar_field)) {
+            bar.findViewById<View>(id).apply {
+                setOnClickIntent(search)
+                setOnLongClickListener { this@OseWidgetView.performLongClick() }
             }
         }
-        // Every button opens what it shows, or is not shown: AI Mode and visual search only
-        // with the Google app, voice search with any engine that handles it.
-        root.findViewById<View>(R.id.qsb_themed_ai_mode)
-            .bindStart(if (isGoogle) QsbActions.aiModeIntent(context) else null)
-        root.findViewById<View>(R.id.qsb_themed_mic)
-            .bindStart(QsbActions.voiceSearchIntent(context, pkg))
-        root.findViewById<View>(R.id.qsb_themed_lens)
-            .bindStart(if (isGoogle) QsbActions.lensIntent(context) else null)
-        return root
+        bar.findViewById<ImageView>(R.id.qsb_bar_logo).apply {
+            when {
+                !isGoogle -> setImageResource(R.drawable.ic_allapps_search)
+                themed -> setImageResource(R.drawable.ic_qsb_bar_google_g)
+                else -> setImageResource(R.drawable.ic_qsb_google_g)
+            }
+            imageTintList = if (isGoogle) null else textColor
+        }
+        bar.findViewById<ImageView>(R.id.qsb_bar_mic)
+            .bindStart(QsbActions.voiceSearchIntent(context, pkg), iconTint)
+        bar.findViewById<ImageView>(R.id.qsb_bar_lens)
+            .bindStart(if (isGoogle) QsbActions.lensIntent(context) else null, iconTint)
+        bar.findViewById<ImageView>(R.id.qsb_bar_ai_mode)
+            .bindStart(if (isGoogle) QsbActions.aiModeIntent(context) else null, iconTint)
     }
 
-    private fun View.bindStart(intent: Intent?) {
+    private fun ImageView.bindStart(intent: Intent?, tint: ColorStateList?) {
         if (intent == null) {
             visibility = View.GONE
             return
         }
+        visibility = View.VISIBLE
+        imageTintList = tint
         setOnClickListener {
             activityContext.startActivitySafely(
                 this@OseWidgetView,

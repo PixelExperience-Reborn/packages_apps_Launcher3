@@ -420,11 +420,17 @@
     <dimen name="qsb_search_icon_tap_size">48dp</dimen>
     <dimen name="qsb_search_icon_padding_start">10dp</dimen>
     <dimen name="qsb_search_icon_padding_end">8dp</dimen>
-    <!-- PixelExperience-Reborn: the themed search bar, laid out as the Pixel search bar. -->
-    <dimen name="qsb_themed_bar_padding_start">16dp</dimen>
-    <dimen name="qsb_themed_bar_padding_end">6dp</dimen>
+    <!-- PixelExperience-Reborn: the search bar of the home screen (layout/qsb_bar), laid out as
+         the Pixel search bar. The tray fills the height of the search bar (qsb_widget_height);
+         the search field and the round AI Mode button are as high as the tray less its padding. -->
+    <dimen name="qsb_bar_padding">8dp</dimen>
+    <dimen name="qsb_bar_field_height">47dp</dimen>
+    <dimen name="qsb_bar_gap">7dp</dimen>
+    <dimen name="qsb_bar_logo_margin">12dp</dimen>
+    <dimen name="qsb_bar_button_width">46dp</dimen>
+    <dimen name="qsb_bar_field_padding_end">2dp</dimen>
+    <!-- PixelExperience-Reborn: icons of the search bars of the home screen and of all apps. -->
     <dimen name="qsb_themed_bar_icon_size">24dp</dimen>
-    <dimen name="qsb_themed_bar_button_padding">12dp</dimen>
     <!-- PixelExperience-Reborn: the all apps search box with the Google app as search engine. -->
     <dimen name="all_apps_search_logo_margin">16dp</dimen>
     <dimen name="all_apps_search_text_margin">12dp</dimen>

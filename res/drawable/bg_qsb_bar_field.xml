@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: the search field of the search bar of the home screen, fully rounded,
+     with a ripple. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/qsb_bar_field_height" />
+            <solid android:color="@color/qsb_bar_field" />
+        </shape>
+    </item>
+</ripple>

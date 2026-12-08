@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PixelExperience-Reborn: voice search of the search bar of the home screen, a microphone in
+     tones of the system palette. Tinted with one color when the search bar is not themed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Capsule -->
+    <path
+        android:fillColor="@color/qsb_bar_icon_accent"
+        android:pathData="M9.25,5.25A2.75,2.75 0,0 1,14.75 5.25V10.75A2.75,2.75 0,0 1,9.25 10.75Z" />
+    <!-- Holder: its left end, then the rest of it -->
+    <path
+        android:strokeColor="@color/qsb_bar_icon"
+        android:strokeWidth="2.2"
+        android:pathData="M6,11A6,6 0,0 0,7.76 15.24" />
+    <path
+        android:strokeColor="@color/qsb_bar_icon_dim"
+        android:strokeWidth="2.2"
+        android:pathData="M7.76,15.24A6,6 0,0 0,18 11" />
+    <!-- Stand -->
+    <path
+        android:fillColor="@color/qsb_bar_icon_tone"
+        android:pathData="M10.9,18H13.1V21.75H10.9Z" />
+</vector>
