@@ -42,6 +42,10 @@
     <uses-permission android:name="android.permission.ACCESS_SHORTCUTS"/>
     <uses-permission android:name="android.permission.READ_REMOTE_TASKS"/>
     <uses-permission android:name="android.permission.REQUEST_TASK_HANDOFF"/>
+    <!-- Circle to Search: long pressing the navigation handle or the home
+         button starts contextual search (ContextualSearchInvoker), which needs
+         this permission, as Pixel Launcher has it. -->
+    <uses-permission android:name="android.permission.ACCESS_CONTEXTUAL_SEARCH"/>
 
     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
                      android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
