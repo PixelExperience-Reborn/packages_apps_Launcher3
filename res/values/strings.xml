@@ -720,4 +720,10 @@
     <string name="qsb_voice_search">Voice search</string>
     <string name="qsb_ai_mode">AI Mode</string>
     <string name="qsb_lens" translatable="false">Google Lens</string>
+
+    <!-- PixelExperience-Reborn: the live clock of the home screen -->
+    <!-- Name of the live clock of the home screen [CHAR LIMIT=30] -->
+    <string name="depth_clock_label">Clock</string>
+    <!-- Spoken description of the live clock: %1$s is the time and the date [CHAR LIMIT=NONE] -->
+    <string name="depth_clock_description">Clock: %1$s</string>
 </resources>

@@ -408,7 +408,10 @@ public class LauncherWidgetHolder {
         // attaching such widgets
         boolean isRealWidget = (!(view instanceof PendingAppWidgetHostView pw)
                 || pw.isDeferredWidget())
-                && view.getAppWidgetInfo() != null;
+                && view.getAppWidgetInfo() != null
+                // Custom widgets are drawn by the launcher, not by the host: keep their view
+                && !(view.getAppWidgetInfo() instanceof LauncherAppWidgetProviderInfo info
+                        && info.isCustomWidget());
         if (isRealWidget && mViews.get(view.getAppWidgetId()) != view) {
             view = recycleExistingView(view);
             mViews.put(view.getAppWidgetId(), view);

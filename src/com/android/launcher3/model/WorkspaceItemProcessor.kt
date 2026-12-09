@@ -558,7 +558,9 @@ class WorkspaceItemProcessor(
         val inflationResult = widgetInflater.inflateAppWidget(appWidgetInfo)
         var shouldUpdate = inflationResult.isUpdate
         val lapi = inflationResult.widgetInfo
-        appWidgetInfo.contentDescription = lapi?.loadLabel(context.packageManager)
+        // A custom widget has its own label: its info is a copy of the info of another widget
+        appWidgetInfo.contentDescription =
+            lapi?.let { if (it.isCustomWidget) it.getLabel() else it.loadLabel(context.packageManager) }
         if (lapi != null) {
             appWidgetInfo.updateWidgetFeatures(lapi)
         }

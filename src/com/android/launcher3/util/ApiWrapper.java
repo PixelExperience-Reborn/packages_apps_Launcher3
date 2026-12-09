@@ -189,6 +189,13 @@ public class ApiWrapper {
         return null;
     }
 
+    /**
+     * Hides the clock of the status bar while an [owner] asks for it, as the live clock of the home
+     * screen does while it is shown, and shows it again once no owner asks for it any more.
+     * Changing the status bar needs a system launcher: here it does nothing.
+     */
+    public void setStatusBarClockHidden(@NonNull Object owner, boolean hidden) { }
+
     private static class NoopDrawable extends ColorDrawable {
         @Override
         public int getIntrinsicHeight() {

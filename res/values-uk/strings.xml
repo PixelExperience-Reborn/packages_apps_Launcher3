@@ -282,4 +282,6 @@
     <string name="qsb_monet_description">Значки рядка пошуку в кольорах системної палітри</string>
     <string name="qsb_voice_search">Голосовий пошук</string>
     <string name="qsb_ai_mode">Режим ШІ</string>
+    <string name="depth_clock_label">Годинник</string>
+    <string name="depth_clock_description">Годинник: %1$s</string>
 </resources>

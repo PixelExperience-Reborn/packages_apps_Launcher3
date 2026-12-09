@@ -283,4 +283,6 @@
     <string name="qsb_monet_description">Iconos de la barra de búsqueda con la paleta de colores del sistema</string>
     <string name="qsb_voice_search">Búsqueda por voz</string>
     <string name="qsb_ai_mode">Modo IA</string>
+    <string name="depth_clock_label">Reloj</string>
+    <string name="depth_clock_description">Reloj: %1$s</string>
 </resources>

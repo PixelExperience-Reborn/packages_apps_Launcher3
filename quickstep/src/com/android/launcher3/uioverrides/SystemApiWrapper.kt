@@ -17,6 +17,7 @@ package com.android.launcher3.uioverrides
 
 import android.app.ActivityOptions
 import android.app.PendingIntent
+import android.app.StatusBarManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.IIntentReceiver
@@ -31,6 +32,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.UserHandle
+import android.util.Log
 import android.view.DragAndDropPermissions
 import android.view.DragEvent
 import android.view.SurfaceControlViewHost
@@ -186,4 +188,28 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
 
     override fun requestDragAndDropPermissions(event: DragEvent): DragAndDropPermissions? =
         DragAndDropPermissions.obtain(event)
+
+    /** The owners hiding the clock of the status bar; changed on the main thread only */
+    private val statusBarClockOwners = HashSet<Any>()
+    private var statusBarClockHidden = false
+
+    override fun setStatusBarClockHidden(owner: Any, hidden: Boolean) {
+        if (hidden) statusBarClockOwners.add(owner) else statusBarClockOwners.remove(owner)
+        val hide = statusBarClockOwners.isNotEmpty()
+        if (hide == statusBarClockHidden) return
+        statusBarClockHidden = hide
+        // One StatusBarManager for the whole app, so one token: the system drops the flag by
+        // itself if the launcher dies
+        try {
+            mContext
+                .getSystemService(StatusBarManager::class.java)
+                ?.disable(if (hide) StatusBarManager.DISABLE_CLOCK else StatusBarManager.DISABLE_NONE)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Can not change the clock of the status bar", e)
+        }
+    }
+
+    private companion object {
+        const val TAG = "SystemApiWrapper"
+    }
 }

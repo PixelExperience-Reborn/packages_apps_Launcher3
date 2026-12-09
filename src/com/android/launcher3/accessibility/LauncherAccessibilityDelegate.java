@@ -41,6 +41,7 @@ import com.android.launcher3.ShortcutAndWidgetContainer;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.automation.AutomationRepository;
+import com.android.launcher3.clock.DepthClockWidget;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.folder.Folder;
@@ -124,6 +125,19 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
 
     @Override
     protected void getSupportedActions(View host, ItemInfo item, List<LauncherAction> out) {
+        if (DepthClockWidget.isClock(item)) {
+            // The pinned clock can not be moved or removed, only made higher or lower
+            if ((host instanceof LauncherAppWidgetHostView
+                    || host instanceof AppWidgetResizeFrameBase)
+                    && !getSupportedResizeActions(host, (LauncherAppWidgetInfo) item).isEmpty()) {
+                out.add(mActions.get(RESIZE));
+            }
+            if (host instanceof AppWidgetResizeFrameBase) {
+                out.add(mActions.get(CLOSE));
+            }
+            return;
+        }
+
         // If the request came from keyboard, do not add custom shortcuts as that is already
         // exposed as a direct shortcut
         if (isNotInShortcutMenu(host) && ShortcutUtil.supportsShortcuts(item)) {
@@ -192,6 +206,10 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     @Override
     protected boolean performAction(final View host, final ItemInfo item, int action,
             boolean fromKeyboard) {
+        if (DepthClockWidget.isClock(item) && action != RESIZE && action != CLOSE) {
+            // The pinned clock: its own long press shows the resize frame, nothing else is done
+            return false;
+        }
         if (action == ACTION_LONG_CLICK) {
             PopupController<Launcher> popupController = null;
             // Long press should be consumed for workspace items, and it should invoke the
@@ -283,6 +301,17 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 && contentParent.getParent() instanceof CellLayout cl) {
             layout = cl;
         } else {
+            return actions;
+        }
+        if (DepthClockWidget.isClock(info)) {
+            // The clock stays on the top row: one or two rows high, it grows downwards only
+            if (info.spanY < DepthClockWidget.MAX_SPAN_Y
+                    && layout.isRegionVacant(info.cellX, info.cellY + info.spanY, info.spanX, 1)) {
+                actions.add(increaseHeightAction());
+            }
+            if (info.spanY > DepthClockWidget.MIN_SPAN_Y) {
+                actions.add(decreaseHeightAction());
+            }
             return actions;
         }
         if ((providerInfo.resizeMode & AppWidgetProviderInfo.RESIZE_HORIZONTAL) != 0) {

@@ -63,6 +63,7 @@ import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.automation.AutomationRepository;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
+import com.android.launcher3.clock.DepthClockPlacement;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.folder.FolderNameInfos;
 import com.android.launcher3.folder.FolderNameProvider;
@@ -472,6 +473,11 @@ public class LoaderTask implements Runnable {
         Log.d(TAG, "loadWorkspace: loading default favorites if necessary");
         if (dbController.loadDefaultFavoritesIfNecessary()) {
             mPrefs.put(PREF_MIGRATION_PENDING, true);
+        }
+
+        if (mParams.getSanitizeData()) {
+            // The live clock is pinned at the top of the first page of the home screen
+            DepthClockPlacement.ensurePlaced(mContext, dbController, mIDP);
         }
 
         synchronized (mBgDataModel) {

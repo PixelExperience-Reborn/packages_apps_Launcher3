@@ -69,7 +69,12 @@ class ResizeFrameViewModel(
         val resizeButtonStatesPerEdge =
             Edge.entries.associateWith { handle ->
                 val isHorizontal = handle.isHorizontal()
-                if ((horizontalEnabled && isHorizontal) || (verticalEnabled && !isHorizontal)) {
+                val edgeEnabled =
+                    handle != Edge.Top || resizeManager.resizeConstraints.topEdgeEnabled
+                if (
+                    edgeEnabled &&
+                        ((horizontalEnabled && isHorizontal) || (verticalEnabled && !isHorizontal))
+                ) {
                     ResizeButtonState(
                         tappedEdge = handle,
                         canShrink =

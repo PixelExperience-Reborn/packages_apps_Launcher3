@@ -28,6 +28,7 @@ import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.celllayout.CellPosMapper
+import com.android.launcher3.clock.DepthClockWidget
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.logging.InstanceId
@@ -98,6 +99,8 @@ class ResizeManager(
                     resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
                 verticalResizeModeEnabled =
                     resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
+                // The pinned clock stays on the top row: it grows and shrinks downwards only
+                topEdgeEnabled = !DepthClockWidget.isClock(itemInfo),
             )
 
         initializeWidgetViewForResize(itemInfo)
@@ -597,6 +600,7 @@ class ResizeManager(
         val cellCountY: Int,
         val horizontalResizeModeEnabled: Boolean,
         val verticalResizeModeEnabled: Boolean,
+        val topEdgeEnabled: Boolean = true,
     )
 
     /** Holding intermediate values during a resize session. */

@@ -41,6 +41,7 @@ import com.android.launcher3.LauncherConstants.ActivityCodes
 import com.android.launcher3.LauncherPrefs.Companion.get
 import com.android.launcher3.accessibility.DragViewStateAnnouncer
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
+import com.android.launcher3.clock.DepthClockWidget
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.dragndrop.DragOptions
@@ -149,6 +150,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     private var horizontalResizeActive = false
     private var verticalResizeActive = false
+    /** False for the pinned clock, which stays on the top row and grows downwards only */
+    private var topResizeActive = true
 
     private var runningHInc = 0
     private var runningVInc = 0
@@ -300,6 +303,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 dragHandles.top.visibility = GONE
                 dragHandles.bottom.visibility = GONE
             }
+            topResizeActive = !DepthClockWidget.isClock(widgetView.tag as? ItemInfo)
+            if (!topResizeActive) dragHandles.top.visibility = GONE
 
             horizontalResizeActive =
                 info.hasHorizontalResizeModeEnabled() &&
@@ -363,7 +368,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         isLeftBorderActive = (x < touchTargetWidth) && horizontalResizeActive
         isRightBorderActive = (x > width - touchTargetWidth) && horizontalResizeActive
         isTopBorderActive =
-            (y < touchTargetWidth + topTouchRegionAdjustment) && verticalResizeActive
+            (y < touchTargetWidth + topTouchRegionAdjustment) &&
+                verticalResizeActive &&
+                topResizeActive
         isBottomBorderActive =
             (y > height - touchTargetWidth + bottomTouchRegionAdjustment) && verticalResizeActive
 
