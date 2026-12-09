@@ -72,9 +72,12 @@ class StartForResultActivity : Activity() {
          * for a new task: an activity started in a new task gets no calling package.
          */
         @JvmStatic
-        fun intentFor(context: Context, target: Intent): Intent =
-            Intent(context, StartForResultActivity::class.java)
-                .putExtra(EXTRA_TARGET, Intent(target).removeFlags(NEW_TASK_FLAGS))
+        fun intentFor(context: Context, target: Intent): Intent {
+            // Intent.removeFlags returns nothing, unlike addFlags and setFlags.
+            val forResult = Intent(target).apply { removeFlags(NEW_TASK_FLAGS) }
+            return Intent(context, StartForResultActivity::class.java)
+                .putExtra(EXTRA_TARGET, forResult)
+        }
 
         private const val NEW_TASK_FLAGS =
             Intent.FLAG_ACTIVITY_NEW_TASK or
