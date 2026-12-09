@@ -192,9 +192,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         visibility = View.VISIBLE
         imageTintList = tint
         setOnClickListener {
-            activityContext.startActivitySafely(
+            QsbActions.start(
+                activityContext,
                 this@OseWidgetView,
-                QsbActions.launchIntent(intent),
+                intent,
                 this@OseWidgetView.tag as? ItemInfo,
             )
         }

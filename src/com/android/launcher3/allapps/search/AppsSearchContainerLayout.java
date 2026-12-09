@@ -361,7 +361,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     }
 
     private void launch(Intent intent) {
-        mLauncher.startActivitySafely(this, QsbActions.launchIntent(intent), null);
+        QsbActions.start(mLauncher, this, intent, null);
     }
 
     @Override

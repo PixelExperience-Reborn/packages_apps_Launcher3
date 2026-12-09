@@ -111,6 +111,16 @@
         </activity>
 
         <!--
+        Starts an action of a search bar for a result, in a task of its own, so that the started
+        activity knows the launcher started it: see QsbActions.start.
+        -->
+        <activity android:name="com.android.launcher3.qsb.StartForResultActivity"
+            android:theme="@style/ProxyActivityStarterTheme"
+            android:taskAffinity=""
+            android:autoRemoveFromRecents="true"
+            android:exported="false" />
+
+        <!--
         The settings provider contains Home's data, like the workspace favorites. The permissions
         should be changed to what is defined above. The authorities should also be changed to
         represent the package name.
