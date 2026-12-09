@@ -37,6 +37,9 @@ import com.android.launcher3.util.GridOccupancy
  * start, a new grid, a restore), put back when it is anywhere else, and the items lying where it
  * goes are moved to the first free cells of the first page, else of the next pages, else of a new
  * page. Nothing is written when everything is already in place.
+ *
+ * The clock is on unless it is turned off in the settings of the home screen: turned off, it is
+ * taken away from the home screen; turned on again, it is put back at the top.
  */
 object DepthClockPlacement {
 
@@ -74,21 +77,32 @@ object DepthClockPlacement {
     )
 
     /**
-     * Pins the clock in the database of [db] when it is the database of the current grid of
-     * [idp]. The grid previews load other databases, which are left untouched.
+     * Pins the clock in the database of [db] when it is [enabled], else takes it away, when [db] is
+     * the database of the current grid of [idp]. The grid previews load other databases, which are
+     * left untouched.
      */
     @JvmStatic
     @WorkerThread
-    fun ensurePlaced(context: Context, db: ModelDbController, idp: InvariantDeviceProfile) {
+    fun ensurePlaced(
+        context: Context,
+        db: ModelDbController,
+        idp: InvariantDeviceProfile,
+        enabled: Boolean,
+    ) {
         try {
-            place(context, db, idp)
+            place(context, db, idp, enabled)
         } catch (e: Exception) {
             // The workspace still loads; the clock is placed again on the next load
             FileLog.e(TAG, "Failed to place the clock", e)
         }
     }
 
-    private fun place(context: Context, db: ModelDbController, idp: InvariantDeviceProfile) {
+    private fun place(
+        context: Context,
+        db: ModelDbController,
+        idp: InvariantDeviceProfile,
+        enabled: Boolean,
+    ) {
         val columns = idp.numColumns
         val rows = idp.numRows
         if (columns < 1 || rows < DepthClockWidget.MIN_SPAN_Y) return
@@ -135,6 +149,16 @@ object DepthClockPlacement {
                     if (row.provider == provider) clocks.add(row) else desktop.add(row)
                 }
             }
+
+        if (!enabled) {
+            if (clocks.isEmpty()) return
+            db.newTransaction().use { transaction ->
+                clocks.forEach { db.delete("${Favorites._ID} = ?", arrayOf(it.id.toString())) }
+                transaction.commit()
+            }
+            FileLog.d(TAG, "Clock turned off, removed ${clocks.size}")
+            return
+        }
 
         // One clock only: the one on the first page if there is one
         val clock =

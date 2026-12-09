@@ -35,7 +35,8 @@ import com.android.launcher3.widget.custom.CustomWidget
  *
  * It is drawn by the launcher itself, so it is not offered in the widget picker. The clock is
  * pinned: it always lies at the top of the first page across the whole width of the grid, it can
- * not be moved or removed, only made one or two rows high (see [DepthClockPlacement]).
+ * not be moved or removed, only made one or two rows high (see [DepthClockPlacement]). It is
+ * shown unless it is turned off in the settings of the home screen.
  */
 object DepthClockWidget : CustomWidget {
 

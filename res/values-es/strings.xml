@@ -285,4 +285,6 @@
     <string name="qsb_ai_mode">Modo IA</string>
     <string name="depth_clock_label">Reloj</string>
     <string name="depth_clock_description">Reloj: %1$s</string>
+    <string name="depth_clock_setting_title">Mostrar reloj en la pantalla de inicio</string>
+    <string name="depth_clock_setting_description">El reloj animado de la parte superior de la pantalla de inicio</string>
 </resources>

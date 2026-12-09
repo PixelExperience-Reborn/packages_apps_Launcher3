@@ -68,6 +68,7 @@ import kotlin.random.Random
  *
  * Every size comes from the size of the clock: the digits, the depth, the date, the robot, its
  * tubes of light and its jumps all grow and shrink together when the clock is resized, smoothly.
+ * The digits grow up to a part of the screen only, so a higher clock is roomier, not huge.
  */
 class DepthClockView(context: Context) : View(context) {
 
@@ -483,7 +484,13 @@ class DepthClockView(context: Context) : View(context) {
         val rowEm = count * slotEm + COLON_EM
         val headEm = ROBOT_CAP * capEm * JUMP_ZONE
         val fixedEm = headEm + capEm + DEPTH_EM + DATE_GAP_EM
-        var fs = min(width * WIDTH_FILL / rowEm, height / (fixedEm + DATE_EM * DATE_LINE))
+        val screen = resources.displayMetrics.let { min(it.widthPixels, it.heightPixels) }
+        var fs =
+            minOf(
+                width * WIDTH_FILL / rowEm,
+                screen * MAX_SCREEN_FILL / rowEm,
+                height / (fixedEm + DATE_EM * DATE_LINE),
+            )
         val dateSize = max(fs * DATE_EM, minDateSize)
         fs = min(fs, (height - dateSize * DATE_LINE) / fixedEm).coerceAtLeast(0f)
         val stack = fs * fixedEm + dateSize * DATE_LINE
@@ -636,8 +643,12 @@ class DepthClockView(context: Context) : View(context) {
         val node = glyph.node
         val localX = x - left
         val localBaseline = baseline - top
+        // The renderer drops the display lists of every node of the window when the window is
+        // no longer shown (the home screen goes to the background, the memory is trimmed): an
+        // emptied node is recorded again, else the digit would be drawn as nothing
         if (
-            glyph.recordedCh != glyph.ch ||
+            !node.hasDisplayList() ||
+                glyph.recordedCh != glyph.ch ||
                 glyph.recordedFs != fs ||
                 glyph.recordedDepth != depth ||
                 glyph.recordedX != localX ||
@@ -1169,6 +1180,11 @@ class DepthClockView(context: Context) : View(context) {
         const val DATE_ASCENT = 0.95f
         const val DATE_GAP_EM = 0.1f
         const val WIDTH_FILL = 0.92f
+        /**
+         * The digits never get wider than this part of the shorter side of the screen: a higher
+         * clock gets roomier, not huge
+         */
+        const val MAX_SCREEN_FILL = 0.56f
         val DATE_COLOR = Color.argb(224, 255, 255, 255)
         val DATE_SHADOW = Color.argb(90, 0, 0, 0)
 

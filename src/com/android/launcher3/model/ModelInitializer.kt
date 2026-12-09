@@ -28,6 +28,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
 import com.android.launcher3.LauncherModel
+import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.Utilities
 import com.android.launcher3.automation.AutomationRepository
@@ -168,6 +169,18 @@ constructor(
                 model.reloadIfActive("custom-widgets-refresh")
             }
         )
+
+        // The clock of the home screen turned on or off in the settings: the reload puts it on
+        // the home screen or takes it away (see DepthClockPlacement)
+        val depthClockListener = LauncherPrefChangeListener { key ->
+            if (key == LauncherPrefs.DEPTH_CLOCK_ENABLED.sharedPrefKey) {
+                model.reloadIfActive("depth-clock-toggled")
+            }
+        }
+        prefs.addListener(depthClockListener, LauncherPrefs.DEPTH_CLOCK_ENABLED)
+        lifeCycle.addCloseable {
+            prefs.removeListener(depthClockListener, LauncherPrefs.DEPTH_CLOCK_ENABLED)
+        }
 
         // Install session changes
         lifeCycle.addCloseable(installSessionHelper.registerInstallTracker(modelCallbacks))

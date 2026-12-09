@@ -476,8 +476,10 @@ public class LoaderTask implements Runnable {
         }
 
         if (mParams.getSanitizeData()) {
-            // The live clock is pinned at the top of the first page of the home screen
-            DepthClockPlacement.ensurePlaced(mContext, dbController, mIDP);
+            // The live clock is pinned at the top of the first page of the home screen, unless
+            // it is turned off in the settings
+            DepthClockPlacement.ensurePlaced(
+                    mContext, dbController, mIDP, mPrefs.get(LauncherPrefs.DEPTH_CLOCK_ENABLED));
         }
 
         synchronized (mBgDataModel) {

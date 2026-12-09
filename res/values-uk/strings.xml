@@ -284,4 +284,6 @@
     <string name="qsb_ai_mode">Режим ШІ</string>
     <string name="depth_clock_label">Годинник</string>
     <string name="depth_clock_description">Годинник: %1$s</string>
+    <string name="depth_clock_setting_title">Годинник на головному екрані</string>
+    <string name="depth_clock_setting_description">Живий годинник у верхній частині головного екрана</string>
 </resources>

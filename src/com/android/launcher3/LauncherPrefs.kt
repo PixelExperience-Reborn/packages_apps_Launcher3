@@ -326,6 +326,9 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val QSB_MONET_ENABLED = backedUpItem("pref_qsb_monet", false)
 
+        /** Whether the live clock lies at the top of the home screen: on unless turned off */
+        @JvmField val DEPTH_CLOCK_ENABLED = backedUpItem("pref_depth_clock", true)
+
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =
             backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)

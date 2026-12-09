@@ -284,4 +284,6 @@
     <string name="qsb_ai_mode">Режим ИИ</string>
     <string name="depth_clock_label">Часы</string>
     <string name="depth_clock_description">Часы: %1$s</string>
+    <string name="depth_clock_setting_title">Часы на главном экране</string>
+    <string name="depth_clock_setting_description">Живые часы в верхней части главного экрана</string>
 </resources>

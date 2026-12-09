@@ -53,4 +53,12 @@
         android:dependency="pref_show_search_bar"
         android:persistent="true" />
 
+    <!-- PixelExperience: the live clock at the top of the home screen, on by default. -->
+    <SwitchPreference
+        android:key="pref_depth_clock"
+        android:title="@string/depth_clock_setting_title"
+        android:summary="@string/depth_clock_setting_description"
+        android:defaultValue="true"
+        android:persistent="true" />
+
 </androidx.preference.PreferenceScreen>

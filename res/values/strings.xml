@@ -726,4 +726,8 @@
     <string name="depth_clock_label">Clock</string>
     <!-- Spoken description of the live clock: %1$s is the time and the date [CHAR LIMIT=NONE] -->
     <string name="depth_clock_description">Clock: %1$s</string>
+    <!-- Title of the setting that shows or hides the live clock on the home screen [CHAR LIMIT=60] -->
+    <string name="depth_clock_setting_title">Show clock on home screen</string>
+    <!-- Summary of the setting that shows or hides the live clock [CHAR LIMIT=NONE] -->
+    <string name="depth_clock_setting_description">The live clock at the top of the home screen</string>
 </resources>
