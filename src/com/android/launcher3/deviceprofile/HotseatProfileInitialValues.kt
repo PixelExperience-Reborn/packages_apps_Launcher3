@@ -322,11 +322,15 @@ data class HotseatProfileInitialValues(
 
             // Keep the search widget anchored to the navigation inset; reserve space above it
             // for the phone's dock instead of translating the icons independently of layout.
+            // The tray of the search bar (layout/qsb_bar) fills the whole qsb_widget_height, so it
+            // also covers the qsb_shadow_height left above the search widget for its shadow:
+            // reserve that too, to keep qsb_phone_icon_gap between the dock and the tray.
             if (deviceProperties.isPhone && !isVerticalBarLayout && !isQsbInline &&
                 !deviceProperties.taskbarConfiguration.isTaskbarPresent
             ) {
                 hotseatQsbSpace = max(
-                    hotseatQsbSpace, res.getDimensionPixelSize(R.dimen.qsb_phone_icon_gap)
+                    hotseatQsbSpace,
+                    res.getDimensionPixelSize(R.dimen.qsb_phone_icon_gap) + hotseatQsbShadowHeight,
                 )
             }
 
