@@ -75,6 +75,9 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
     private final float mTouchSlop;
 
     private int mLongPressState = STATE_CANCELLED;
+    // PixelExperience-Reborn: the last tap was released on an empty area, as a long press
+    // would be valid there (see onDoubleTapEvent).
+    private boolean mLastTapOnEmptyArea;
 
     private final GestureDetector mGestureDetector;
     private final BoxSelectionHelper mBoxSelectionHelper;
@@ -175,6 +178,7 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         }
 
         if (action == ACTION_UP || action == ACTION_CANCEL) {
+            mLastTapOnEmptyArea = action == ACTION_UP && mLongPressState == STATE_REQUESTED;
             cancelLongPress();
         }
         if (action == ACTION_UP && isInAllAppsBottomSheet) {
@@ -211,6 +215,25 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
             return;
         }
         maybeShowMenu();
+    }
+
+    /**
+     * PixelExperience-Reborn: Tap to sleep. When the second tap of a double tap is released and
+     * both taps stayed on an empty area of the home screen (inside the insets and the edge
+     * margins, no page scroll, no move past the slop, no long press, no open popup or folder),
+     * the launcher handles it. The gesture detector sees each event before onTouch updates the
+     * state, so mLastTapOnEmptyArea still describes the first tap here.
+     */
+    @Override
+    public boolean onDoubleTapEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == ACTION_UP
+                && mLastTapOnEmptyArea
+                && mLongPressState == STATE_REQUESTED
+                && !ev.isFromSource(InputDevice.SOURCE_MOUSE)
+                && canHandleLongPress()) {
+            mLauncher.onWorkspaceDoubleTap();
+        }
+        return false;
     }
 
     private void maybeShowMenu() {

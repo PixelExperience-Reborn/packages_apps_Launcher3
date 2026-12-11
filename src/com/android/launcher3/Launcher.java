@@ -2407,6 +2407,14 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * PixelExperience-Reborn: a double tap on an empty area of the home screen (see
+     * WorkspaceTouchListener). Returns true when it was handled.
+     */
+    public boolean onWorkspaceDoubleTap() {
+        return false;
+    }
+
+    /**
      * Shows the default options popup
      */
     public void showDefaultOptions(float x, float y) {

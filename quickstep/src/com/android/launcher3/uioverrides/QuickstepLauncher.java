@@ -96,6 +96,7 @@ import android.os.IRemoteCallback;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.SparseArray;
@@ -260,6 +261,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             SystemProperties.getBoolean("persist.debug.trace_layouts", false);
     private static final String TRACE_RELAYOUT_CLASS =
             SystemProperties.get("persist.debug.trace_request_layout_class", null);
+    /** PixelExperience-Reborn: Settings.Secure key of Tap to sleep, written by Settings. */
+    private static final String PE_DOUBLE_TAP_TO_SLEEP = "pe_double_tap_to_sleep";
 
     protected static final String RING_APPEAR_ANIMATION_PREFIX = "RingAppearAnimation\t";
 
@@ -611,6 +614,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     public void onOverlayVisibilityChanged(boolean visible) {
         super.onOverlayVisibilityChanged(visible);
         mIsOverlayVisible = visible;
+    }
+
+    /**
+     * PixelExperience-Reborn: Tap to sleep. A double tap on an empty area of the home screen
+     * turns off the screen, as the sleep key does: SystemUI sends KEYCODE_SLEEP for the launcher,
+     * and the screen locks as with the power button. On until Settings > Display > Tap to sleep
+     * turns it off (Settings.Secure pe_double_tap_to_sleep, absent means on).
+     */
+    @Override
+    public boolean onWorkspaceDoubleTap() {
+        if (Settings.Secure.getInt(getContentResolver(), PE_DOUBLE_TAP_TO_SLEEP, 1) == 0) {
+            return false;
+        }
+        SystemUiProxy.INSTANCE.get(this).onKeyEvent(KeyEvent.KEYCODE_SLEEP, getDisplayId());
+        return true;
     }
 
     @Override
