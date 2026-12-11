@@ -261,8 +261,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             SystemProperties.getBoolean("persist.debug.trace_layouts", false);
     private static final String TRACE_RELAYOUT_CLASS =
             SystemProperties.get("persist.debug.trace_request_layout_class", null);
-    /** PixelExperience-Reborn: Settings.Secure key of Tap to sleep, written by Settings. */
-    private static final String PE_DOUBLE_TAP_TO_SLEEP = "pe_double_tap_to_sleep";
+    /**
+     * PixelExperience-Reborn: Settings.Secure.DOUBLE_TAP_TO_WAKE (hidden API), the one switch of
+     * the double tap gestures (Settings > Display > Double tap).
+     */
+    private static final String PE_DOUBLE_TAP_TO_WAKE = "double_tap_to_wake";
 
     protected static final String RING_APPEAR_ANIMATION_PREFIX = "RingAppearAnimation\t";
 
@@ -617,14 +620,15 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     /**
-     * PixelExperience-Reborn: Tap to sleep. A double tap on an empty area of the home screen
-     * turns off the screen, as the sleep key does: SystemUI sends KEYCODE_SLEEP for the launcher,
-     * and the screen locks as with the power button. On until Settings > Display > Tap to sleep
-     * turns it off (Settings.Secure pe_double_tap_to_sleep, absent means on).
+     * PixelExperience-Reborn: double tap to sleep. A double tap on an empty area of the home
+     * screen turns off the screen, as the sleep key does: SystemUI sends KEYCODE_SLEEP for the
+     * launcher, and the screen locks as with the power button. It follows the one double tap
+     * switch, Settings.Secure.DOUBLE_TAP_TO_WAKE, like double tap to wake and double tap to sleep
+     * on the lock screen (SettingsProvider writes it, on by default).
      */
     @Override
     public boolean onWorkspaceDoubleTap() {
-        if (Settings.Secure.getInt(getContentResolver(), PE_DOUBLE_TAP_TO_SLEEP, 1) == 0) {
+        if (Settings.Secure.getInt(getContentResolver(), PE_DOUBLE_TAP_TO_WAKE, 0) == 0) {
             return false;
         }
         SystemUiProxy.INSTANCE.get(this).onKeyEvent(KeyEvent.KEYCODE_SLEEP, getDisplayId());
