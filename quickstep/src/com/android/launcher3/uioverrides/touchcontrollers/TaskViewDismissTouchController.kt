@@ -320,9 +320,11 @@ class TaskViewDismissTouchController<CONTAINER, T : BaseState<T>>(
         val velocityIsGoingUp = recentsView.pagedOrientationHandler.isGoingUp(velocity, isRtl)
         val isFlingingTowardsDismiss = detector.isFling(velocity) && velocityIsGoingUp
         val isFlingingTowardsRestState = detector.isFling(velocity) && !velocityIsGoingUp
+        // A card that can't be removed (e.g. an app locked in Recents) always settles back.
         isDismissing =
-            allowDetach && isFlingingTowardsDismiss ||
-                (isBeyondDismissThreshold && !isFlingingTowardsRestState)
+            allowDetach &&
+                (isFlingingTowardsDismiss ||
+                    (isBeyondDismissThreshold && !isFlingingTowardsRestState))
         val dismissThreshold = (DISMISS_THRESHOLD_FRACTION * dismissLength * verticalFactor).toInt()
         val finalPosition = if (isDismissing) (dismissLength * verticalFactor).toFloat() else 0f
         springAnimation =

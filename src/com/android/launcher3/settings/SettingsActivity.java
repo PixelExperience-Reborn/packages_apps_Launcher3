@@ -73,6 +73,9 @@ public class SettingsActivity extends FragmentActivity
 
     private static final String NOTIFICATION_DOTS_PREFERENCE_KEY = "pref_icon_badging";
 
+    /** Opens the choice of apps whose Recents previews are blurred. */
+    private static final String RECENTS_PRIVACY_PREFERENCE_KEY = "pref_recents_privacy";
+
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
     // Intent extra to indicate the pref-key to highlighted when opening the settings activity
@@ -303,6 +306,10 @@ public class SettingsActivity extends FragmentActivity
             switch (preference.getKey()) {
                 case NOTIFICATION_DOTS_PREFERENCE_KEY:
                     return BuildConfig.NOTIFICATION_DOTS_ENABLED;
+                case RECENTS_PRIVACY_PREFERENCE_KEY:
+                    preference.setIntent(
+                            new Intent(getContext(), RecentsPrivacyActivity.class));
+                    return true;
                 case DEVELOPER_OPTIONS_KEY:
                     if (IS_STUDIO_BUILD) {
                         preference.setOrder(0);

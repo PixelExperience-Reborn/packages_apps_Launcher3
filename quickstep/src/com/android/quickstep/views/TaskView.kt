@@ -97,6 +97,7 @@ import com.android.quickstep.util.BorderAnimator.Companion.DEFAULT_DISAPPEARANCE
 import com.android.quickstep.util.BorderAnimator.Companion.DEFAULT_INTERPOLATOR
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
 import com.android.quickstep.util.GroupTask
+import com.android.quickstep.util.PinnedTaskRepository
 import com.android.quickstep.util.RecentsOrientedState
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.TaskCornerRadius
@@ -919,11 +920,13 @@ constructor(
                 if (state.isCentralTask) {
                     this.container.actionsView.let {
                         it.updateDisabledFlags(DISABLED_ROTATED, thumbnailPosition.isRotated)
+                        // A blurred preview can't be shared or selected from: no screenshot.
                         it.updateDisabledFlags(
                             DISABLED_NO_THUMBNAIL,
-                            state.tasks.any { taskData ->
-                                (taskData as? TaskData.Data)?.thumbnailData?.thumbnail == null
-                            },
+                            taskContainers.any { other -> other.isPrivacyProtected } ||
+                                state.tasks.any { taskData ->
+                                    (taskData as? TaskData.Data)?.thumbnailData?.thumbnail == null
+                                },
                         )
                     }
                 }
@@ -1252,9 +1255,13 @@ constructor(
             if (state is TaskData.Data) {
                 setIcon(container.iconView, state.icon)
                 container.iconView.setText(state.title)
+                container.iconView.setLockedInRecents(
+                    PinnedTaskRepository.isPinned(context, container.task)
+                )
             } else {
                 setIcon(container.iconView, null)
                 container.iconView.setText(null)
+                container.iconView.setLockedInRecents(false)
             }
         }
 

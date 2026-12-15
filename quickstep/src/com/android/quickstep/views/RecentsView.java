@@ -206,6 +206,7 @@ import com.android.quickstep.util.AnimUtils;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.FontUtils;
 import com.android.quickstep.util.GroupTask;
+import com.android.quickstep.util.PinnedTaskRepository;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.util.RecentsOrientedState;
 import com.android.quickstep.util.SingleTask;
@@ -3527,11 +3528,20 @@ public abstract class RecentsView<
 
     @UiThread
     public void dismissTask(int taskId, boolean removeTask) {
+        // The user can't close an app locked in Recents; the system still removes its card when
+        // the task itself is gone (removeTask == false).
+        if (removeTask && PinnedTaskRepository.isTaskViewPinned(
+                getContext(), getTaskViewByTaskId(taskId))) {
+            return;
+        }
         mDismissUtils.dismissTask(taskId, removeTask);
     }
 
     /** Dismisses the entire [taskView]. */
     public void dismissTaskView(TaskView taskView, boolean removeTask) {
+        if (removeTask && PinnedTaskRepository.isTaskViewPinned(getContext(), taskView)) {
+            return;
+        }
         RecentsDismissUtils.SpringSet dismissSpringSet =
                 mDismissUtils.createTaskDismissSpringAnimation(taskView, removeTask,
                         false /* isSplitSelection */);
@@ -4645,6 +4655,20 @@ public abstract class RecentsView<
         }
     }
 
+    /** Whether the preview of the running task (the live tile) is blurred for privacy. */
+    private boolean isRunningTaskPrivacyProtected() {
+        TaskView runningTaskView = getRunningTaskView();
+        if (runningTaskView == null) {
+            return false;
+        }
+        for (TaskContainer container : runningTaskView.getTaskContainers()) {
+            if (container.isPrivacyProtected()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Animate adjacent tasks off screen while scaling up.
      *
@@ -4683,7 +4707,11 @@ public abstract class RecentsView<
                                 remoteTargetHandle ->
                                         remoteTargetHandle.getTaskViewSimulator()
                                                 .setPivotOverride(mTempPointF));
-                        mBlurUtils.setDrawLiveTileBelowRecents(false);
+                        // A blurred app stays below its mask in Recents: above it, the app
+                        // would show its content while the other task launches.
+                        if (!isRunningTaskPrivacyProtected()) {
+                            mBlurUtils.setDrawLiveTileBelowRecents(false);
+                        }
                     }
                 }
 

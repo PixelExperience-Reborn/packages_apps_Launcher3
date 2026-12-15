@@ -441,4 +441,15 @@
     </string>
     <!-- Description for the Ambient Cue accessibility action label for autofilling. [CHAR LIMIT=NONE] -->
     <string name="ambient_cue_autofill_action">autofill</string>
+
+    <!-- Option of the Recents card menu: Clear all keeps the app and its card can't be swiped away [CHAR LIMIT=40] -->
+    <string name="recent_task_option_pin_recents">Lock in Recents</string>
+    <!-- Option of the Recents card menu that undoes "Lock in Recents" [CHAR LIMIT=40] -->
+    <string name="recent_task_option_unpin_recents">Unlock from Recents</string>
+    <!-- Toast after an app was locked in Recents [CHAR LIMIT=NONE] -->
+    <string name="recent_task_pinned">App locked in Recents</string>
+    <!-- Toast after an app was unlocked from Recents [CHAR LIMIT=NONE] -->
+    <string name="recent_task_unpinned">App unlocked from Recents</string>
+    <!-- Content description of the app name of a Recents card whose app is locked [CHAR LIMIT=NONE] -->
+    <string name="recent_task_pinned_accessibility"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g>, locked in Recents</string>
 </resources>

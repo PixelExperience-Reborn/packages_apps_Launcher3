@@ -34,12 +34,36 @@
         android:layout_height="match_parent"
         android:visibility="invisible"/>
 
+    <!-- Mask drawn above both the snapshot and Live Tile surface. -->
+    <View
+        android:id="@+id/task_thumbnail_privacy_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B8151921"
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
+
     <View
         android:id="@+id/task_thumbnail_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/overview_foreground_scrim_color"
         android:alpha="0" />
+
+    <!-- Non-interactive centre mark; visible only while the thumbnail is privacy-blurred.
+         Drawn above both the privacy mask and the Recents dim scrim. -->
+    <ImageView
+        android:id="@+id/task_thumbnail_privacy_emblem"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="center"
+        android:src="@drawable/ic_recents_privacy_emblem"
+        android:scaleType="fitCenter"
+        android:alpha="0.52"
+        android:visibility="invisible"
+        android:importantForAccessibility="no"
+        android:clickable="false"
+        android:focusable="false" />
 
     <View
         android:id="@+id/splash_background"

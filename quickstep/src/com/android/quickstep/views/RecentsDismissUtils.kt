@@ -36,7 +36,9 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.util.DynamicResource
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.views.ActivityContext
+import com.android.quickstep.RecentTasksList
 import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.util.PinnedTaskRepository
 import com.android.quickstep.util.TaskGridNavHelper
 import com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY
 import com.android.quickstep.views.RecentsView.TAG
@@ -66,6 +68,7 @@ constructor(
     @LightweightBackground(LightweightBackgroundPriority.UI)
     private val uiHelperExecutor: ListeningExecutorService,
     private val activityManagerWrapper: ActivityManagerWrapper,
+    private val recentTasksList: RecentTasksList,
     private val msdlPlayerWrapper: MSDLPlayerWrapper,
 ) {
     @AssistedFactory
@@ -333,24 +336,62 @@ constructor(
 
     /** Dismisses all */
     fun dismissAllTasks() {
+        if (!PinnedTaskRepository.hasPinnedApps(recentsView.context)) {
+            dismissAllTasksInternal(removableTaskIds = null)
+            return
+        }
+        // Some apps are locked: list every recent task, not only the visible cards, and keep the
+        // tasks of locked apps. A split pair with a locked app is kept as a whole.
+        recentTasksList.getTaskKeys(Int.MAX_VALUE) { groups ->
+            val removableTaskIds =
+                groups
+                    .filterNot { group ->
+                        group.tasks.any { PinnedTaskRepository.isPinned(recentsView.context, it) }
+                    }
+                    .flatMap { group -> group.tasks.map { it.key.id } }
+                    .filter { it >= 0 }
+                    .distinct()
+            dismissAllTasksInternal(removableTaskIds)
+        }
+    }
+
+    /**
+     * Null [removableTaskIds] clears Recents as a whole. Otherwise only the listed tasks are
+     * removed, and the desks stay: closing a desk would close the locked apps in it.
+     */
+    private fun dismissAllTasksInternal(removableTaskIds: List<Int>?) {
+        val removableTaskIdSet = removableTaskIds?.toSet()
         val allDismissSprings =
             recentsView.mUtils.taskViews
                 .reversed()
-                .filter { taskView -> recentsView.isTaskViewVisible(taskView) }
+                .filter { taskView ->
+                    recentsView.isTaskViewVisible(taskView) &&
+                        (removableTaskIdSet == null ||
+                            taskView.taskIds.all { it in removableTaskIdSet })
+                }
                 .mapNotNull { createDismissedTaskViewSpringAnimation(it) }
         SpringSet(SpringAnimation(FloatValueHolder()).setSpring(SpringForce(1f)))
             .playTogether(allDismissSprings)
             .addEndListener {
                 with(recentsView) {
-                    // Remove desktops first, since desks can be empty (so they have no recent
-                    // tasks), and closing all tasks on a desk doesn't always necessarily mean that
-                    // the desk will be removed. So, there are no guarantees that the below call to
-                    // `ActivityManagerWrapper::removeAllRecentTasks()` will be enough.
-                    systemUiProxy.removeAllDesks(DesktopModeTransitionSource.RECENTS)
+                    if (removableTaskIds == null) {
+                        // Remove desktops first, since desks can be empty (so they have no recent
+                        // tasks), and closing all tasks on a desk doesn't always necessarily mean
+                        // that the desk will be removed. So, there are no guarantees that the below
+                        // call to `ActivityManagerWrapper::removeAllRecentTasks()` will be enough.
+                        systemUiProxy.removeAllDesks(DesktopModeTransitionSource.RECENTS)
+                    }
 
                     // Remove all the task views now
                     finishRecentsAnimation(/* toHome */ true, /* shouldPip */ false) {
-                        uiHelperExecutor.execute { activityManagerWrapper.removeAllRecentTasks() }
+                        uiHelperExecutor.execute {
+                            if (removableTaskIds == null) {
+                                activityManagerWrapper.removeAllRecentTasks()
+                            } else {
+                                removableTaskIds.forEach { activityManagerWrapper.removeTask(it) }
+                            }
+                        }
+                        // Recents is rebuilt from the remaining tasks when it is opened again.
                         removeAllTaskViews()
                         if (!mUtils.isInDesktopFirstMode()) {
                             startHome()

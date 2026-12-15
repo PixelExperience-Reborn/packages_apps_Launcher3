@@ -287,4 +287,7 @@
     <string name="depth_clock_description">Reloj: %1$s</string>
     <string name="depth_clock_setting_title">Mostrar reloj en la pantalla principal</string>
     <string name="depth_clock_setting_description">El reloj animado de la parte superior de la pantalla principal</string>
+    <string name="recents_privacy_title">Desenfocar vistas previas</string>
+    <string name="recents_privacy_summary">Elige las aplicaciones cuyas tarjetas se desenfocan en Recientes</string>
+    <string name="recents_privacy_no_apps">No hay aplicaciones disponibles</string>
 </resources>

@@ -329,6 +329,22 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         /** Whether the live clock lies at the top of the home screen: on unless turned off */
         @JvmField val DEPTH_CLOCK_ENABLED = backedUpItem("pref_depth_clock", true)
 
+        /**
+         * Apps whose Recents previews are blurred, as "userId:packageName". Kept on this device
+         * only: a restore must never carry the privacy choices of one device to another.
+         */
+        @JvmField
+        val RECENTS_PRIVACY_APPS =
+            nonRestorableItem("pref_recents_privacy_apps", emptySet<String>())
+
+        /**
+         * Apps locked in Recents, as "userId:packageName": Clear all keeps their tasks and their
+         * cards can't be swiped away until they are unlocked. Kept on this device only.
+         */
+        @JvmField
+        val RECENTS_LOCKED_APPS =
+            nonRestorableItem("pref_recents_locked_apps", emptySet<String>())
+
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =
             backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)

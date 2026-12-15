@@ -286,4 +286,7 @@
     <string name="depth_clock_description">Годинник: %1$s</string>
     <string name="depth_clock_setting_title">Годинник на головному екрані</string>
     <string name="depth_clock_setting_description">Живий годинник у верхній частині головного екрана</string>
+    <string name="recents_privacy_title">Розмиття мініатюр застосунків</string>
+    <string name="recents_privacy_summary">Виберіть застосунки, картки яких будуть розмиті в нещодавніх</string>
+    <string name="recents_privacy_no_apps">Немає доступних застосунків</string>
 </resources>

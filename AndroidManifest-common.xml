@@ -159,6 +159,14 @@
             </intent-filter>
         </activity>
 
+        <!-- PixelExperience: apps whose cards are blurred in Recents. -->
+        <activity
+            android:name="com.android.launcher3.settings.RecentsPrivacyActivity"
+            android:label="@string/recents_privacy_title"
+            android:theme="@style/HomeSettings.Theme"
+            android:exported="false"
+            android:autoRemoveFromRecents="true" />
+
         <provider
             android:name="com.android.launcher3.testing.TestInformationProvider"
             android:authorities="${applicationId}.TestInfo"

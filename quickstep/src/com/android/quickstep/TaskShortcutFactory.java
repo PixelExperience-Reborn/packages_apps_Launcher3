@@ -34,6 +34,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManagerGlobal;
+import android.widget.Toast;
 import android.window.DesktopExperienceFlags;
 import android.window.SplashScreen;
 
@@ -48,6 +49,7 @@ import com.android.launcher3.util.InstantAppResolver;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
+import com.android.quickstep.util.PinnedTaskRepository;
 import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
@@ -395,6 +397,67 @@ public interface TaskShortcutFactory {
                     && !DesktopModeStatus.canEnterDesktopMode(container.asContext());
         }
     };
+
+    /**
+     * Locks the app in Recents: Clear all keeps its card and the card can't be swiped away until
+     * the app is unlocked. Independent of Android's screen pinning ({@link #PIN}).
+     */
+    TaskShortcutFactory PIN_RECENTS = new TaskShortcutFactory() {
+        @Override
+        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
+                TaskContainer taskContainer) {
+            final Task task = taskContainer.getTask();
+            if (!PinnedTaskRepository.canPin(task)) {
+                return null;
+            }
+            return Collections.singletonList(new PinRecentsSystemShortcut(container,
+                    taskContainer, PinnedTaskRepository.isPinned(container.asContext(), task)));
+        }
+
+        @Override
+        public boolean showForGroupedTask() {
+            return true;
+        }
+    };
+
+    class PinRecentsSystemShortcut extends SystemShortcut<RecentsViewContainer> {
+        private final TaskContainer mTaskContainer;
+        private final boolean mWasPinned;
+
+        PinRecentsSystemShortcut(RecentsViewContainer container, TaskContainer taskContainer,
+                boolean wasPinned) {
+            super(wasPinned ? R.drawable.ic_recents_unlock : R.drawable.ic_lock,
+                    wasPinned ? R.string.recent_task_option_unpin_recents
+                            : R.string.recent_task_option_pin_recents,
+                    container, taskContainer.getItemInfo(), taskContainer.getTaskView());
+            mTaskContainer = taskContainer;
+            mWasPinned = wasPinned;
+        }
+
+        @Override
+        public void onClick(View view) {
+            final boolean updated = PinnedTaskRepository.setPinned(mTarget.asContext(),
+                    mTaskContainer.getTask(), !mWasPinned);
+            dismissTaskMenuView();
+            if (!updated) {
+                return;
+            }
+            // A lock covers the whole app: refresh every card of it, e.g. its other windows.
+            final RecentsView<?, ?> recentsView = mTaskContainer.getTaskView().getRecentsView();
+            if (recentsView != null) {
+                for (TaskView taskView : recentsView.getTaskViews()) {
+                    for (TaskContainer container : taskView.getTaskContainers()) {
+                        container.getIconView().setLockedInRecents(
+                                PinnedTaskRepository.isPinned(mTarget.asContext(),
+                                        container.getTask()));
+                    }
+                }
+            }
+            Toast.makeText(mTarget.asContext(),
+                    mWasPinned ? R.string.recent_task_unpinned : R.string.recent_task_pinned,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
 
     TaskShortcutFactory PIN = new TaskShortcutFactory() {
         @Override
