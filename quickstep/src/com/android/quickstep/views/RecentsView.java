@@ -2496,6 +2496,7 @@ public abstract class RecentsView<
 
     public void reset() {
         Log.d(TAG, "reset - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile
+                + ", mCurrentGestureEndTarget: " + mCurrentGestureEndTarget
                 + ", mRecentsAnimationController: " + mRecentsAnimationController);
         setCurrentTask(-1);
         mCurrentPageScrollDiff = 0;
@@ -2509,7 +2510,13 @@ public abstract class RecentsView<
         }
         setKeyboardFocusTask(KeyboardFocusTask.Unfocused.INSTANCE);
 
-        if (mEnableDrawingLiveTile && mRecentsAnimationController != null) {
+        // A gesture that settles in Overview hands the live tile to Recents only when its
+        // animation ends. When Recents is left before that (a swipe home right after the swipe up
+        // to Overview), nobody else finishes the recents animation, and the app window would stay
+        // above Home at its card position. Recents owns the live tile in both cases.
+        boolean ownsLiveTile = mEnableDrawingLiveTile
+                || mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS;
+        if (ownsLiveTile && mRecentsAnimationController != null) {
             // We own mRecentsAnimationController, finish it now to clean up.
             finishRecentsAnimation(true /* toHome */, null);
         } else {
@@ -5539,6 +5546,9 @@ public abstract class RecentsView<
         }
 
         Map<Integer, ThumbnailData> updatedThumbnails = mUtils.screenshotTasks(taskView);
+        // Keep the running task state in step, so that resetTaskVisuals() can't put the live
+        // tile back while the helper waits for the screenshot to show.
+        setRunningTaskViewShowScreenshot(true);
         mHelper.switchToScreenshot(taskView, updatedThumbnails, onFinishRunnable);
     }
 
@@ -5553,6 +5563,7 @@ public abstract class RecentsView<
             Runnable onFinishRunnable) {
         final TaskView taskView = getRunningTaskView();
         if (taskView != null) {
+            setRunningTaskViewShowScreenshot(true);
             mHelper.switchToScreenshot(taskView, thumbnailDatas, onFinishRunnable);
         } else {
             onFinishRunnable.run();

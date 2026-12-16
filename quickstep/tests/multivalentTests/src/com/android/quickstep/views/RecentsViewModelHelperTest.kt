@@ -19,12 +19,23 @@ package com.android.quickstep.views
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
+import com.android.quickstep.recents.data.FakeAppTimersRepository
+import com.android.quickstep.recents.data.FakeTasksRepository
 import com.android.quickstep.recents.domain.usecase.PreloadThumbnailUseCase
 import com.android.quickstep.recents.domain.usecase.UpdateThumbnailCacheSizeUseCase
+import com.android.quickstep.recents.viewmodel.RecentsViewData
+import com.android.quickstep.recents.viewmodel.RecentsViewModel
+import com.android.systemui.shared.recents.model.ThumbnailData
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +62,81 @@ class RecentsViewModelHelperTest {
             preloadThumbnailUseCase = preloadThumbnailUseCase,
             updateThumbnailCacheSizeUseCase = updateThumbnailCacheSizeUseCase,
         )
+
+    private val recentsViewModel =
+        RecentsViewModel(
+            FakeTasksRepository(),
+            RecentsViewData(),
+            FakeAppTimersRepository(),
+            DEFAULT_DISPLAY,
+        )
+
+    private fun createHelper(backgroundDispatcher: CoroutineDispatcher) =
+        RecentsViewModelHelper(
+            recentsViewModel = recentsViewModel,
+            recentsCoroutineScope = testScope,
+            lightweightBackgroundDispatcher = backgroundDispatcher,
+            mainDispatcher = unconfinedTestDispatcher,
+            preloadThumbnailUseCase = preloadThumbnailUseCase,
+            updateThumbnailCacheSizeUseCase = updateThumbnailCacheSizeUseCase,
+        )
+
+    @Test
+    fun switchToScreenshot_finishes_whenTaskViewHasNoWindow() =
+        testScope.runTest {
+            var finished = false
+
+            createHelper(unconfinedTestDispatcher).switchToScreenshot(mock<TaskView>(), null) {
+                finished = true
+            }
+            runCurrent()
+
+            assertThat(finished).isTrue()
+        }
+
+    @Test
+    fun switchToScreenshot_finishesAfterTimeout_whenScreenshotStateIsPutBack() =
+        testScope.runTest {
+            var finished = false
+
+            createHelper(StandardTestDispatcher(testScheduler))
+                .switchToScreenshot(mock<TaskView>(), null) { finished = true }
+            // The live tile state is put back before the wait starts.
+            recentsViewModel.setRunningTaskShowScreenshot(false)
+            advanceTimeBy(RecentsViewModelHelper.SCREENSHOT_UPDATE_TIMEOUT_MS - 1)
+            runCurrent()
+
+            assertThat(finished).isFalse()
+
+            advanceTimeBy(2)
+            runCurrent()
+
+            assertThat(finished).isTrue()
+        }
+
+    @Test
+    fun switchToScreenshot_finishesAfterTimeout_whenThumbnailNeverUpdates() =
+        testScope.runTest {
+            var finished = false
+            recentsViewModel.updateVisibleTasks(listOf(1))
+
+            createHelper(StandardTestDispatcher(testScheduler))
+                .switchToScreenshot(
+                    mock<TaskView>(),
+                    mapOf(1 to ThumbnailData(snapshotId = 5L)),
+                ) {
+                    finished = true
+                }
+            advanceTimeBy(RecentsViewModelHelper.SCREENSHOT_UPDATE_TIMEOUT_MS - 1)
+            runCurrent()
+
+            assertThat(finished).isFalse()
+
+            advanceTimeBy(2)
+            runCurrent()
+
+            assertThat(finished).isTrue()
+        }
 
     @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
