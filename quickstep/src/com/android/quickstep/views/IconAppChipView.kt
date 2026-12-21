@@ -21,6 +21,7 @@ import android.animation.RectEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
@@ -30,6 +31,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewAnimationUtils
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -42,13 +44,19 @@ import com.android.launcher3.Flags
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y
 import com.android.launcher3.LauncherAnimUtils.getScaleProperty
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.android.launcher3.graphics.glass.GlassBackdrop
+import com.android.launcher3.graphics.glass.GlassDrawable
+import com.android.launcher3.graphics.glass.GlassShape
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.util.MultiPropertyDelegate
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.MultiPropertyFactory.FloatBiFunction
 import com.android.launcher3.util.MultiValueAlpha
+import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.util.BorderAnimator
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
 import com.android.quickstep.util.RecentsOrientedState
@@ -187,8 +195,85 @@ constructor(
 
     private var focusAnimator: AnimatorSet? = null
 
+    // PixelExperience: frosted glass, with the opaque look kept to come back to.
+    private val activityContext: ActivityContext? by lazy {
+        ActivityContext.lookupContextNoThrow(context)
+    }
+    private var opaqueBackground: Drawable? = null
+    private var glassBackdrop: GlassBackdrop? = null
+    private var isGlass = false
+    private val glassPrefListener = LauncherPrefChangeListener { key ->
+        if (key == LauncherPrefs.GLASS_SURFACES.sharedPrefKey) post { updateGlass() }
+    }
+
     init {
         isHapticFeedbackEnabled = !Flags.msdlFeedback()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        LauncherPrefs.get(context).addListener(glassPrefListener, LauncherPrefs.GLASS_SURFACES)
+        updateGlass()
+    }
+
+    override fun onDetachedFromWindow() {
+        LauncherPrefs.get(context).removeListener(glassPrefListener, LauncherPrefs.GLASS_SURFACES)
+        super.onDetachedFromWindow()
+    }
+
+    /**
+     * Draws the chip as frosted glass, or opaque again, after the setting. The glass blurs the
+     * task snapshot under the chip and follows the outline of the chip as it expands.
+     */
+    private fun updateGlass() {
+        if (!isAttachedToWindow) return
+        val helper = activityContext?.activityComponent?.getBlurBackgroundHelper() ?: return
+        val taskView = parent as? ViewGroup
+        // The setting alone: the glass itself turns opaque while the window can't blur.
+        val wantGlass = LauncherPrefs.get(context).get(LauncherPrefs.GLASS_SURFACES) &&
+            taskView != null
+        if (wantGlass == isGlass) return
+        if (wantGlass && taskView != null) {
+            // Another chip of the same task (split screen) is glass of its own. The list is asked
+            // for before every frame, so it is only made again when the task's views change.
+            var chipsOfCount = -1
+            var chips: List<View> = emptyList()
+            val backdrop =
+                GlassBackdrop(taskView, this, autoRefresh = true) {
+                    if (taskView.childCount != chipsOfCount) {
+                        chipsOfCount = taskView.childCount
+                        chips =
+                            (0 until taskView.childCount)
+                                .map { taskView.getChildAt(it) }
+                                .filter { it is IconAppChipView }
+                    }
+                    chips
+                }
+            val glass =
+                helper.createGlassDrawable(
+                    this,
+                    context.getColor(R.color.materialColorSurfaceBright),
+                    GlassShape.outline(this) { outlineProvider },
+                    backdrop,
+                ) ?: return
+            glassBackdrop = backdrop
+            opaqueBackground = background
+            background = glass
+            // The chip keeps its elevation, which orders it above the snapshot, without a shadow
+            // that would show through it.
+            outlineAmbientShadowColor = Color.TRANSPARENT
+            outlineSpotShadowColor = Color.TRANSPARENT
+            isGlass = true
+        } else {
+            (background as? GlassDrawable)?.dispose()
+            background = opaqueBackground
+            opaqueBackground = null
+            glassBackdrop?.release()
+            glassBackdrop = null
+            outlineAmbientShadowColor = Color.BLACK
+            outlineSpotShadowColor = Color.BLACK
+            isGlass = false
+        }
     }
 
     private fun animateFocusBorder(isAppearing: Boolean) {

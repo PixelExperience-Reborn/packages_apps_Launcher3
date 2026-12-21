@@ -61,6 +61,14 @@
         android:defaultValue="true"
         android:persistent="true" />
 
+    <!-- PixelExperience: frosted glass popups, folders and Recents, off by default. -->
+    <SwitchPreference
+        android:key="pref_glass_surfaces"
+        android:title="@string/glass_surfaces_title"
+        android:summary="@string/glass_surfaces_summary"
+        android:defaultValue="false"
+        android:persistent="true" />
+
     <!-- PixelExperience: apps whose cards are blurred in Recents. -->
     <Preference
         android:key="pref_recents_privacy"

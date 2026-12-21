@@ -290,4 +290,6 @@
     <string name="recents_privacy_title">Desenfocar vistas previas</string>
     <string name="recents_privacy_summary">Elige las aplicaciones cuyas tarjetas se desenfocan en Recientes</string>
     <string name="recents_privacy_no_apps">No hay aplicaciones disponibles</string>
+    <string name="glass_surfaces_title">Cristal esmerilado</string>
+    <string name="glass_surfaces_summary">Menús, carpetas y Recientes translúcidos y desenfocados</string>
 </resources>

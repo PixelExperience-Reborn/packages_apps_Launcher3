@@ -18,9 +18,13 @@ package com.android.launcher3.util
 
 import android.graphics.Canvas
 import android.view.View
+import androidx.annotation.ColorInt
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
+import com.android.launcher3.graphics.glass.GlassBackdrop
+import com.android.launcher3.graphics.glass.GlassDrawable
+import com.android.launcher3.graphics.glass.GlassShape
 import javax.inject.Inject
 
 /**
@@ -39,4 +43,28 @@ constructor() {
     open fun folderCloseComplete() {}
 
     open fun isBlurEnabled() = false
+
+    /**
+     * Whether popups, folders and Recents are drawn as frosted glass: the setting is on and the
+     * window can blur what lies behind it.
+     */
+    open fun isGlassEnabled() = false
+
+    /**
+     * A frosted glass background for [host] in the colour [baseColor], over the [shape] of the
+     * drawable, that blurs [backdrop] for what lies behind it inside the window. Null when the
+     * setting is off; while the window can't blur, the drawable is opaque.
+     */
+    open fun createGlassDrawable(
+        host: View,
+        @ColorInt baseColor: Int,
+        shape: GlassShape,
+        backdrop: GlassBackdrop?,
+    ): GlassDrawable? = null
+
+    /** Draws the light edge of an open folder's glass over its [pathWrapper] or bounds. */
+    open fun drawFolderGlassEdge(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {}
+
+    /** The colour of an open folder's background: translucent when it is glass. */
+    @ColorInt open fun getFolderBackgroundColor(@ColorInt opaqueColor: Int): Int = opaqueColor
 }

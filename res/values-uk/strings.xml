@@ -289,4 +289,6 @@
     <string name="recents_privacy_title">Розмиття мініатюр застосунків</string>
     <string name="recents_privacy_summary">Виберіть застосунки, картки яких будуть розмиті в нещодавніх</string>
     <string name="recents_privacy_no_apps">Немає доступних застосунків</string>
+    <string name="glass_surfaces_title">Матове скло</string>
+    <string name="glass_surfaces_summary">Розмитий напівпрозорий фон меню, папок і нещодавніх додатків</string>
 </resources>

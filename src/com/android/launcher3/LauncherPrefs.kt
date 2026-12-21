@@ -329,6 +329,9 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         /** Whether the live clock lies at the top of the home screen: on unless turned off */
         @JvmField val DEPTH_CLOCK_ENABLED = backedUpItem("pref_depth_clock", true)
 
+        /** Whether popups, folders and Recents are drawn as frosted glass: off unless turned on */
+        @JvmField val GLASS_SURFACES = backedUpItem("pref_glass_surfaces", false)
+
         /**
          * Apps whose Recents previews are blurred, as "userId:packageName". Kept on this device
          * only: a restore must never carry the privacy choices of one device to another.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The PixelExperience-Reborn Project
+
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <integer name="glass_tint_alpha">150</integer>
+    <color name="glass_edge">#24FFFFFF</color>
+</resources>

@@ -289,4 +289,6 @@
     <string name="recents_privacy_title">Размытие превью приложений</string>
     <string name="recents_privacy_summary">Выберите приложения, карточки которых будут размыты в недавних</string>
     <string name="recents_privacy_no_apps">Нет доступных приложений</string>
+    <string name="glass_surfaces_title">Матовое стекло</string>
+    <string name="glass_surfaces_summary">Размытый полупрозрачный фон у меню, папок и недавних приложений</string>
 </resources>

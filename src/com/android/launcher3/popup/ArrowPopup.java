@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -45,6 +46,7 @@ import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.annotation.VisibleForTesting;
 
@@ -53,11 +55,17 @@ import com.android.launcher3.InsettableFrameLayout;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.DragLayer;
+import com.android.launcher3.graphics.glass.GlassBackdrop;
+import com.android.launcher3.graphics.glass.GlassDrawable;
+import com.android.launcher3.graphics.glass.GlassShape;
 import com.android.launcher3.shortcuts.DeepShortcutView;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
+
+import java.util.Arrays;
 
 /**
  * A container for shortcuts to deep links and notifications associated with an app.
@@ -131,6 +139,11 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     private final String mIterateChildrenTag;
 
     protected final int[] mColors;
+
+    // PixelExperience: frosted glass, decided when the popup shows.
+    private boolean mGlass;
+    @Nullable
+    private GlassBackdrop mGlassBackdrop;
 
     public ArrowPopup(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
@@ -255,7 +268,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
                 mlp.bottomMargin = 0;
 
                 if (colors != null && isShortcutContainer(view)) {
-                    setChildColor(view.getBackground(), colors[0], colorAnimator);
+                    if (!applyGlass(view, colors[0])) {
+                        setChildColor(view.getBackground(), colors[0], colorAnimator);
+                    }
                     mArrowColor = colors[0];
                 }
 
@@ -265,6 +280,8 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
                 }
 
                 if (isShortcutOrWrapper(view)) {
+                    // A glass background set by an earlier pass must stop blurring first.
+                    disposeGlass(view);
                     if (totalVisibleShortcuts == 1) {
                         view.setBackgroundResource(R.drawable.single_item_primary);
                     } else if (totalVisibleShortcuts > 1) {
@@ -279,12 +296,68 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
                     }
                 }
 
-                setChildColor(view.getBackground(), backgroundColor, colorAnimator);
+                if (!(isShortcutOrWrapper(view) && Color.alpha(backgroundColor) != 0
+                        && applyGlass(view, backgroundColor))) {
+                    setChildColor(view.getBackground(), backgroundColor, colorAnimator);
+                }
             }
         }
 
         colorAnimator.setDuration(0).start();
         measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+    }
+
+    /**
+     * Gives {@code view} a frosted glass background in {@code color}, with the corners of its
+     * current background, when this popup is glass.
+     *
+     * @return whether the view is glass now.
+     */
+    private boolean applyGlass(View view, int color) {
+        if (!mGlass) {
+            return false;
+        }
+        Drawable current = view.getBackground();
+        GlassDrawable glass = getBlurBackgroundHelper().createGlassDrawable(
+                view, color, GlassShape.fixed(cornerRadiiOf(current)), mGlassBackdrop);
+        if (glass == null) {
+            return false;
+        }
+        if (current instanceof GlassDrawable old) {
+            old.dispose();
+        }
+        view.setBackground(glass);
+        // A shadow would show through the translucent surface.
+        view.setElevation(0f);
+        return true;
+    }
+
+    private static void disposeGlass(View view) {
+        if (view.getBackground() instanceof GlassDrawable glass) {
+            glass.dispose();
+        }
+    }
+
+    private float[] cornerRadiiOf(@Nullable Drawable background) {
+        float[] radii = new float[8];
+        if (background instanceof GradientDrawable gd) {
+            float[] corners = gd.getCornerRadii();
+            if (corners != null && corners.length == 8) {
+                return corners.clone();
+            }
+            Arrays.fill(radii, gd.getCornerRadius());
+        } else if (background instanceof GlassDrawable glass) {
+            if (!glass.resolveShape(new RectF(), radii)) {
+                Arrays.fill(radii, mOutlineRadius);
+            }
+        } else {
+            Arrays.fill(radii, mOutlineRadius);
+        }
+        return radii;
+    }
+
+    private BlurBackgroundHelper getBlurBackgroundHelper() {
+        return mActivityContext.getActivityComponent().getBlurBackgroundHelper();
     }
 
     /**
@@ -322,7 +395,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     public void show() {
         setupForDisplay();
         assignMarginsAndBackgrounds(this);
-        if (shouldAddArrow()) {
+        // A glass panel has no tail: the window blur can only be a rounded rectangle, so a blurred
+        // triangle would never match the panel. The panel keeps the place the tail leaves free.
+        if (shouldAddArrow() && !mGlass) {
             addArrow();
         }
         animateOpen();
@@ -332,7 +407,21 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         setVisibility(View.INVISIBLE);
         mIsOpen = true;
         getPopupContainer().addView(this);
+        prepareGlass();
         orientAboutObject();
+    }
+
+    /**
+     * Decides whether this popup is frosted glass and, if so, records what lies behind it while it
+     * is still invisible.
+     */
+    private void prepareGlass() {
+        mGlass = getBlurBackgroundHelper().isGlassEnabled();
+        if (mGlass) {
+            mGlassBackdrop = new GlassBackdrop(getPopupContainer(), this);
+            mGlassBackdrop.record();
+            setElevation(0f);
+        }
     }
 
     private int getArrowLeft() {
@@ -346,7 +435,7 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
      * @param show If true, shows arrow (when applicable), otherwise hides arrow.
      */
     public void showArrow(boolean show) {
-        mArrow.setVisibility(show && shouldAddArrow() ? VISIBLE : INVISIBLE);
+        mArrow.setVisibility(show && shouldAddArrow() && !mGlass ? VISIBLE : INVISIBLE);
     }
 
     protected void addArrow() {
@@ -742,6 +831,10 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         mDeferContainerRemoval = false;
         getPopupContainer().removeView(this);
         getPopupContainer().removeView(mArrow);
+        if (mGlassBackdrop != null) {
+            mGlassBackdrop.release();
+            mGlassBackdrop = null;
+        }
         mOnCloseCallbacks.executeAllAndClear();
     }
 

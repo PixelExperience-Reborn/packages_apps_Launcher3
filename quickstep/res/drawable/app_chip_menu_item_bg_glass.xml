@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2026 The PixelExperience-Reborn Project
+  ~
+  ~ SPDX-License-Identifier: Apache-2.0
+  -->
+<!-- An option of the Recents task menu on frosted glass: clear at rest, so the glass shows, with a
+     translucent highlight when pressed or hovered and the keyboard focus ring of the opaque menu. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="true" android:state_focused="true" android:state_hovered="true">
+        <layer-list>
+            <item android:end=".5dp" android:start=".5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/app_chip_round_corner_radius" />
+                    <solid android:color="?android:attr/colorControlHighlight" />
+                    <stroke android:width="@dimen/app_chip_keyboard_border_width" android:color="@color/materialColorSecondary" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_enabled="true" android:state_focused="true">
+        <layer-list>
+            <item android:end=".5dp" android:start=".5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/task_menu_corner_radius" />
+                    <stroke android:width="@dimen/app_chip_keyboard_border_width" android:color="@color/materialColorSecondary" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_enabled="true" android:state_hovered="true">
+        <layer-list>
+            <item android:end=".5dp" android:start=".5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/app_chip_round_corner_radius" />
+                    <solid android:color="?android:attr/colorControlHighlight" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_enabled="true" android:state_pressed="true">
+        <layer-list>
+            <item android:end=".5dp" android:start=".5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/app_chip_round_corner_radius" />
+                    <solid android:color="?android:attr/colorControlHighlight" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

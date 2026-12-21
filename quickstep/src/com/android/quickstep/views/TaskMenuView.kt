@@ -21,8 +21,10 @@ import android.animation.ObjectAnimator
 import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
 import android.util.AttributeSet
@@ -39,7 +41,11 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.anim.AnimationSuccessListener
 import com.android.launcher3.anim.RoundedRectRevealOutlineProvider
+import com.android.launcher3.graphics.glass.GlassBackdrop
+import com.android.launcher3.graphics.glass.GlassDrawable
+import com.android.launcher3.graphics.glass.GlassShape
 import com.android.launcher3.popup.SystemShortcut
+import com.android.launcher3.util.BlurBackgroundHelper
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.safeSetDuration
@@ -60,6 +66,11 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
     private val optionLayout: LinearLayout by lazy { findViewById(R.id.menu_option_layout) }
     private var openCloseAnimator: AnimatorSet? = null
     private var revealAnimator: ValueAnimator? = null
+    // PixelExperience: the outline of the open/close reveal, which a glass background follows.
+    private var revealOutline: RoundedRectRevealOutlineProvider? = null
+    private var glassBackdrop: GlassBackdrop? = null
+    private val glassRevealRect = Rect()
+    private var isGlass = false
     private var onClosingStartCallback: Runnable? = null
     private lateinit var orientationHandler: RecentsPagedOrientationHandler
     private lateinit var taskTarget: TaskTarget
@@ -136,11 +147,65 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
 
     private fun populateAndShowForTask(taskTarget: TaskTarget): Boolean {
         if (isAttachedToWindow) return false
+        isGlass = blurHelper.isGlassEnabled()
         recentsViewContainer.dragLayer.addView(this)
         this.taskTarget = taskTarget
         if (!populateAndLayoutMenu()) return false
+        if (isGlass) {
+            // The menu is still invisible: record what lies behind it before it shows.
+            glassBackdrop =
+                GlassBackdrop(recentsViewContainer.dragLayer, this).also { it.record() }
+            applyGlass()
+        }
         post { this.animateOpen() }
         return true
+    }
+
+    private val blurHelper: BlurBackgroundHelper
+        get() = recentsViewContainer.activityComponent.getBlurBackgroundHelper()
+
+    /**
+     * Draws the menu as frosted glass: the menu blurs what lies behind it and its options are
+     * clear at rest, with a translucent highlight.
+     */
+    private fun applyGlass() {
+        val glass =
+            blurHelper.createGlassDrawable(
+                this,
+                context.getColor(R.color.materialColorSurfaceBright),
+                GlassShape(::resolveGlassShape),
+                glassBackdrop,
+            ) ?: return
+        background = glass
+        optionLayout.background = null
+        for (i in 0 until optionLayout.childCount) {
+            optionLayout.getChildAt(i).background =
+                ResourcesCompat.getDrawable(
+                    resources,
+                    R.drawable.app_chip_menu_item_bg_glass,
+                    context.theme,
+                )
+        }
+        // A shadow would show through the translucent menu. The elevation stays, as it keeps the
+        // menu drawn above the other views of the drag layer.
+        outlineAmbientShadowColor = Color.TRANSPARENT
+        outlineSpotShadowColor = Color.TRANSPARENT
+    }
+
+    /** The shape of the menu now: the reveal outline while it opens or closes. */
+    private fun resolveGlassShape(bounds: Rect, outRect: RectF, outRadii: FloatArray): Boolean {
+        val reveal = revealOutline
+        val radius: Float
+        if (reveal != null) {
+            reveal.getOutline(glassRevealRect)
+            outRect.set(glassRevealRect)
+            radius = reveal.radius
+        } else {
+            outRect.set(bounds)
+            radius = TaskCornerRadius.get(context)
+        }
+        outRadii.fill(radius)
+        return !outRect.isEmpty
     }
 
     /** @return true if successfully able to populate task view menu, false otherwise */
@@ -260,6 +325,7 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         if (closing) revealAnimator?.let { revealAnimationStartProgress = 1f - it.animatedFraction }
         revealAnimator =
             createOpenCloseOutlineProvider()
+                .also { revealOutline = it }
                 .createRevealAnimator(this, closing, revealAnimationStartProgress)
                 .apply {
                     interpolator = Interpolators.EMPHASIZED
@@ -309,6 +375,9 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         mIsOpen = false
         recentsViewContainer.dragLayer.removeView(this)
         revealAnimator = null
+        (background as? GlassDrawable)?.dispose()
+        glassBackdrop?.release()
+        glassBackdrop = null
     }
 
     private fun createOpenCloseOutlineProvider(): RoundedRectRevealOutlineProvider {

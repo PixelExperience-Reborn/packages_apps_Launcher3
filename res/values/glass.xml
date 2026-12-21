@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The PixelExperience-Reborn Project
+
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Opacity (0-255) of the surface colour over the blur of a frosted glass surface. -->
+    <integer name="glass_tint_alpha">168</integer>
+    <!-- The fine edge of a frosted glass surface that catches the light. -->
+    <color name="glass_edge">#59FFFFFF</color>
+</resources>

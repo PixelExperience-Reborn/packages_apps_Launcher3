@@ -17,8 +17,14 @@
 package com.android.quickstep.views;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.ArrayMap;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -33,11 +39,18 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Insettable;
+import com.android.launcher3.LauncherPrefChangeListener;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.graphics.glass.GlassDrawable;
+import com.android.launcher3.graphics.glass.GlassShape;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.NavigationMode;
+import com.android.launcher3.util.Themes;
+import com.android.launcher3.views.ActivityContext;
 import com.android.quickstep.TaskOverlayFactory.OverlayUICallbacks;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.wm.shell.shared.TypefaceUtils;
@@ -46,6 +59,7 @@ import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
+import java.util.Map;
 
 /**
  * View for showing action buttons in Overview
@@ -178,6 +192,83 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     public OverviewActionsView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr, 0);
+    }
+
+    // PixelExperience: frosted glass buttons, with their opaque backgrounds kept to come back to.
+    private static final int[] GLASS_BUTTON_IDS = {
+            R.id.action_screenshot, R.id.action_split, R.id.action_save_app_pair};
+    private final Map<View, Drawable> mOpaqueButtonBackgrounds = new ArrayMap<>();
+    private boolean mGlass;
+    private final LauncherPrefChangeListener mGlassPrefListener = key -> {
+        if (LauncherPrefs.GLASS_SURFACES.getSharedPrefKey().equals(key)) {
+            post(this::updateGlass);
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        LauncherPrefs.get(getContext()).addListener(mGlassPrefListener,
+                LauncherPrefs.GLASS_SURFACES);
+        updateGlass();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        LauncherPrefs.get(getContext()).removeListener(mGlassPrefListener,
+                LauncherPrefs.GLASS_SURFACES);
+        super.onDetachedFromWindow();
+    }
+
+    /**
+     * Draws the action buttons as frosted glass, or opaque again, after the setting. They sit over
+     * the wallpaper, so the blur of what lies behind the window is all they need.
+     */
+    private void updateGlass() {
+        if (!isAttachedToWindow()) {
+            return;
+        }
+        ActivityContext activityContext = ActivityContext.lookupContextNoThrow(getContext());
+        if (activityContext == null) {
+            return;
+        }
+        BlurBackgroundHelper helper =
+                activityContext.getActivityComponent().getBlurBackgroundHelper();
+        // The setting alone: the glass itself turns opaque while the window can't blur.
+        boolean glass = LauncherPrefs.get(getContext()).get(LauncherPrefs.GLASS_SURFACES);
+        if (glass == mGlass) {
+            return;
+        }
+        mGlass = glass;
+        float radius = getResources().getDimension(R.dimen.overview_actions_button_radius);
+        for (int id : GLASS_BUTTON_IDS) {
+            View button = findViewById(id);
+            if (button == null) {
+                continue;
+            }
+            if (glass) {
+                GlassDrawable surface = helper.createGlassDrawable(button,
+                        getContext().getColor(R.color.materialColorSurfaceBright),
+                        GlassShape.uniform(radius), null);
+                if (surface == null) {
+                    continue;
+                }
+                GradientDrawable mask = new GradientDrawable();
+                mask.setColor(Color.WHITE);
+                mask.setCornerRadius(radius);
+                ColorStateList ripple = ColorStateList.valueOf(Themes.getAttrColor(
+                        button.getContext(), android.R.attr.colorControlHighlight));
+                mOpaqueButtonBackgrounds.put(button, button.getBackground());
+                button.setBackground(new RippleDrawable(ripple, surface, mask));
+            } else if (mOpaqueButtonBackgrounds.containsKey(button)) {
+                if (button.getBackground() instanceof RippleDrawable ripple
+                        && ripple.getNumberOfLayers() > 0
+                        && ripple.getDrawable(0) instanceof GlassDrawable surface) {
+                    surface.dispose();
+                }
+                button.setBackground(mOpaqueButtonBackgrounds.remove(button));
+            }
+        }
     }
 
     @Override

@@ -737,4 +737,8 @@
     <string name="recents_privacy_summary">Choose which apps have blurred cards in Recents</string>
     <!-- Shown when there is no app to choose for blurring in Recents [CHAR LIMIT=60] -->
     <string name="recents_privacy_no_apps">No apps available</string>
+    <!-- Title of the setting that draws popups, folders and Recents as frosted glass [CHAR LIMIT=60] -->
+    <string name="glass_surfaces_title">Frosted glass</string>
+    <!-- Summary of the setting that draws popups, folders and Recents as frosted glass [CHAR LIMIT=NONE] -->
+    <string name="glass_surfaces_summary">Blurred, translucent menus, folders and Recents</string>
 </resources>

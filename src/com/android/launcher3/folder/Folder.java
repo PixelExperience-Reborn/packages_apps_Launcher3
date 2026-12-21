@@ -114,6 +114,7 @@ import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
@@ -755,7 +756,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         Folder openFolder = getOpen(mActivityContext);
         closeOpenFolder(openFolder);
 
-        if (blurOnMoreSurfaces()) {
+        // PixelExperience: folders blur behind them with frosted glass as well.
+        if (blurOnMoreSurfaces() || mBlurBackgroundHelper.isBlurEnabled()) {
             mBlurBackgroundHelper.prepareToOpenFolder(this);
         }
 
@@ -1911,6 +1913,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
             mBlurBackgroundHelper.drawFolderBlur(canvas, mClipPath, this);
             mBackground.draw(canvas);
+            mBlurBackgroundHelper.drawFolderGlassEdge(canvas, mClipPath, this);
 
             if (!mIsAnimatingClosed) {
                 // If animating open, clip the content to the clip path to keep in bounds.
@@ -1924,6 +1927,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         } else {
             mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
             mBackground.draw(canvas);
+            mBlurBackgroundHelper.drawFolderGlassEdge(canvas, null, this);
 
             super.dispatchDraw(canvas);
         }
@@ -1931,6 +1935,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     public FolderPagedView getContent() {
         return mContent;
+    }
+
+    /**
+     * Returns the colour of the background of the open folder: translucent when it is frosted
+     * glass.
+     */
+    public int getOpenBackgroundColor() {
+        return mBlurBackgroundHelper.getFolderBackgroundColor(
+                Themes.getAttrColor(getContext(), R.attr.folderBackgroundColor));
     }
 
     @VisibleForTesting
