@@ -90,7 +90,11 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
     private boolean mSkipScrimAnimationForTest = false;
 
     private boolean mAnimateScrimOnNextDraw = false;
-    private final AnimatedFloat mSysUiAnimMultiplier = new AnimatedFloat(this::reapplySysUiAlpha);
+    // Starts shown: the launcher is recreated when the wallpaper changes its theme (or the
+    // configuration changes) with no app close or swipe to animate the scrim in, and a scrim at 0
+    // left white status bar icons over a light wallpaper until the user swiped.
+    private final AnimatedFloat mSysUiAnimMultiplier =
+            new AnimatedFloat(this::reapplySysUiAlpha, 1f);
     private final AnimatedFloat mSysUiProgress = new AnimatedFloat(this::reapplySysUiAlpha);
 
     public SysUiScrim(View view) {
