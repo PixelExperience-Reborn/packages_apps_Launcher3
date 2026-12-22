@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2026 The PixelExperience-Reborn Project
+  ~
+  ~ SPDX-License-Identifier: Apache-2.0
+  -->
+<!-- Label and icon of a Recents action button on frosted glass. The glass stays the same when the
+     action is not available (an app that gives no snapshot, a scroll): only the label dims, and less
+     than on the opaque button, as the translucent glass already gives it less contrast. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:alpha="0.6"
+        android:color="@color/materialColorOnSurface"
+        android:state_enabled="false" />
+    <item android:color="@color/materialColorOnSurface" />
+</selector>

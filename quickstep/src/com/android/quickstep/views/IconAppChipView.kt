@@ -200,6 +200,9 @@ constructor(
         ActivityContext.lookupContextNoThrow(context)
     }
     private var opaqueBackground: Drawable? = null
+    // The arrow's background fades the chip colour in over the end of the title. On glass the
+    // title already fades out before the arrow, and an opaque patch with a dark fringe would show.
+    private var opaqueArrowBackground: Drawable? = null
     private var glassBackdrop: GlassBackdrop? = null
     private var isGlass = false
     private val glassPrefListener = LauncherPrefChangeListener { key ->
@@ -259,6 +262,8 @@ constructor(
             glassBackdrop = backdrop
             opaqueBackground = background
             background = glass
+            opaqueArrowBackground = iconArrowView?.background
+            iconArrowView?.background = null
             // The chip keeps its elevation, which orders it above the snapshot, without a shadow
             // that would show through it.
             outlineAmbientShadowColor = Color.TRANSPARENT
@@ -268,6 +273,8 @@ constructor(
             (background as? GlassDrawable)?.dispose()
             background = opaqueBackground
             opaqueBackground = null
+            iconArrowView?.background = opaqueArrowBackground
+            opaqueArrowBackground = null
             glassBackdrop?.release()
             glassBackdrop = null
             outlineAmbientShadowColor = Color.BLACK

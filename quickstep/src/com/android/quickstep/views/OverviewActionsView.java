@@ -33,6 +33,7 @@ import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
@@ -198,6 +199,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private static final int[] GLASS_BUTTON_IDS = {
             R.id.action_screenshot, R.id.action_split, R.id.action_save_app_pair};
     private final Map<View, Drawable> mOpaqueButtonBackgrounds = new ArrayMap<>();
+    // The label and icon colours of the opaque buttons, as the glass ones dim less when disabled.
+    private final Map<TextView, ColorStateList> mOpaqueTextColors = new ArrayMap<>();
+    private final Map<TextView, ColorStateList> mOpaqueDrawableTints = new ArrayMap<>();
     private boolean mGlass;
     private final LauncherPrefChangeListener mGlassPrefListener = key -> {
         if (LauncherPrefs.GLASS_SURFACES.getSharedPrefKey().equals(key)) {
@@ -260,6 +264,16 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                         button.getContext(), android.R.attr.colorControlHighlight));
                 mOpaqueButtonBackgrounds.put(button, button.getBackground());
                 button.setBackground(new RippleDrawable(ripple, surface, mask));
+                if (button instanceof TextView label) {
+                    ColorStateList colors = getContext().getColorStateList(
+                            R.color.overview_button_glass);
+                    mOpaqueTextColors.put(label, label.getTextColors());
+                    label.setTextColor(colors);
+                    if (label.getCompoundDrawableTintList() != null) {
+                        mOpaqueDrawableTints.put(label, label.getCompoundDrawableTintList());
+                        label.setCompoundDrawableTintList(colors);
+                    }
+                }
             } else if (mOpaqueButtonBackgrounds.containsKey(button)) {
                 if (button.getBackground() instanceof RippleDrawable ripple
                         && ripple.getNumberOfLayers() > 0
@@ -267,6 +281,15 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                     surface.dispose();
                 }
                 button.setBackground(mOpaqueButtonBackgrounds.remove(button));
+                if (button instanceof TextView label) {
+                    ColorStateList colors = mOpaqueTextColors.remove(label);
+                    if (colors != null) {
+                        label.setTextColor(colors);
+                    }
+                    if (mOpaqueDrawableTints.containsKey(label)) {
+                        label.setCompoundDrawableTintList(mOpaqueDrawableTints.remove(label));
+                    }
+                }
             }
         }
     }
