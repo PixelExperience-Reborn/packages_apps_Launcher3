@@ -112,6 +112,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.RemoteAnimationTarget;
+import android.view.Surface;
 import android.view.View;
 import android.view.ViewDebug;
 import android.view.ViewGroup;
@@ -2708,6 +2709,14 @@ public abstract class RecentsView<
         if (mOrientationState.isRecentsActivityRotationAllowed()
                 || mOrientationState.isLauncherFixedLandscape()) {
             // Let system take care of the rotation
+            return;
+        }
+        if (mOrientationState.getTouchRotation() == Surface.ROTATION_0) {
+            // Recents stays in the orientation of the home screen, which does not rotate here: a
+            // tilt of the device would otherwise fade it out and lay the tasks out in landscape
+            // while it is held upright. The sensor only brings back a landscape layout taken over
+            // from a landscape app. "Allow home screen rotation" rotates Recents with the home
+            // screen, by the system.
             return;
         }
 
