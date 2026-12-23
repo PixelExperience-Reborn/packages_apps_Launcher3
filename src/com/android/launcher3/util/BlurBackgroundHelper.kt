@@ -17,6 +17,7 @@
 package com.android.launcher3.util
 
 import android.graphics.Canvas
+import android.graphics.Path
 import android.view.View
 import androidx.annotation.ColorInt
 import com.android.launcher3.dagger.ActivityContextSingleton
@@ -24,7 +25,9 @@ import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
 import com.android.launcher3.graphics.glass.GlassBackdrop
 import com.android.launcher3.graphics.glass.GlassDrawable
+import com.android.launcher3.graphics.glass.GlassNeighbour
 import com.android.launcher3.graphics.glass.GlassShape
+import com.android.launcher3.graphics.glass.GlassTailDrawable
 import javax.inject.Inject
 
 /**
@@ -32,9 +35,7 @@ import javax.inject.Inject
  * popup.
  */
 @ActivityContextSingleton
-open class BlurBackgroundHelper
-@Inject
-constructor() {
+open class BlurBackgroundHelper @Inject constructor() {
 
     open fun prepareToOpenFolder(folder: Folder) {}
 
@@ -61,6 +62,19 @@ constructor() {
         shape: GlassShape,
         backdrop: GlassBackdrop?,
     ): GlassDrawable? = null
+
+    /**
+     * A frosted glass background for [host], the tail of a glass popup: [tail] (in the coordinates
+     * of the host) less the popup's [body], in the colour [baseColor], blurring [backdrop] like the
+     * body. Null when the setting is off; while the window can't blur, the drawable is opaque.
+     */
+    open fun createGlassTailDrawable(
+        host: View,
+        @ColorInt baseColor: Int,
+        tail: Path,
+        body: GlassNeighbour,
+        backdrop: GlassBackdrop?,
+    ): GlassTailDrawable? = null
 
     /** Draws the light edge of an open folder's glass over its [pathWrapper] or bounds. */
     open fun drawFolderGlassEdge(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {}

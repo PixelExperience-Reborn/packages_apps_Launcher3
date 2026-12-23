@@ -19,8 +19,10 @@ package com.android.launcher3.util
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
@@ -33,22 +35,26 @@ import com.android.launcher3.graphics.PathWrapper
 import com.android.launcher3.graphics.glass.BackdropBlur
 import com.android.launcher3.graphics.glass.GlassBackdrop
 import com.android.launcher3.graphics.glass.GlassDrawable
+import com.android.launcher3.graphics.glass.GlassNeighbour
 import com.android.launcher3.graphics.glass.GlassShape
 import com.android.launcher3.graphics.glass.GlassSpec
+import com.android.launcher3.graphics.glass.GlassTailDrawable
 import com.android.launcher3.graphics.glass.WindowBlur
 import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
 import com.android.launcher3.views.ActivityContext
 import javax.inject.Inject
 import javax.inject.Named
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
- * Quickstep implementation of the helper class that creates and updates the blur drawable used
- * for folders and the homescreen popup.
+ * Quickstep implementation of the helper class that creates and updates the blur drawable used for
+ * folders and the homescreen popup.
  *
- * PixelExperience: it also gives the frosted glass of popups, folders and Recents when the
- * setting is on.
+ * PixelExperience: it also gives the frosted glass of popups, folders and Recents when the setting
+ * is on.
  */
 @ActivityContextSingleton
 class QuickstepBackgroundBlurHelper
@@ -86,6 +92,9 @@ constructor(
     private val bounds = Rect()
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val edgeRect = RectF()
+    private val shapeRegion = Region()
+    private val shapeClip = Region()
+    private val shapeRadii = FloatArray(4)
 
     override fun prepareToOpenFolder(folder: Folder) {
         if (!isBlurEnabled()) {
@@ -118,8 +127,8 @@ constructor(
     }
 
     /**
-     * Blurs what lies behind the folder inside the window. It is aligned through every transform
-     * of the folder, so it stays in place while the folder moves in from its icon.
+     * Blurs what lies behind the folder inside the window. It is aligned through every transform of
+     * the folder, so it stays in place while the folder moves in from its icon.
      */
     private fun drawWorkspaceBlur(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {
         val backdrop = folderBackdrop ?: return
@@ -138,12 +147,46 @@ constructor(
         if (pathWrapper != null) {
             pathWrapper.bounds.roundOut(bounds)
             d.bounds = bounds
-            d.setCornerRadius(pathWrapper.cornerRadius)
+            if (pathWrapper.cornerRadius > 0f) {
+                d.setCornerRadius(pathWrapper.cornerRadius)
+            } else {
+                // The icon shapes of the theme come only as a path, with no corner radius: fit the
+                // corners of the region to the path, so the blur doesn't show around them.
+                fitCornerRadii(pathWrapper.path, bounds, shapeRadii)
+                d.setCornerRadius(shapeRadii[0], shapeRadii[1], shapeRadii[2], shapeRadii[3])
+            }
         } else {
             d.setBounds(0, 0, view.width, view.height)
             d.setCornerRadius(folderCornerRadius(view))
         }
         d.draw(canvas)
+    }
+
+    /**
+     * Puts into [out] the corner radii (top left, top right, bottom left, bottom right) of the
+     * rounded rectangle in [bounds] that meets [path] on the diagonal of each corner.
+     */
+    private fun fitCornerRadii(path: Path, bounds: Rect, out: FloatArray) {
+        out.fill(0f)
+        val size = min(bounds.width(), bounds.height()) / 2
+        if (size <= 0) return
+        shapeClip.set(bounds)
+        if (!shapeRegion.setPath(path, shapeClip)) return
+        for (corner in 0 until 4) {
+            val right = corner == 1 || corner == 3
+            val bottom = corner >= 2
+            var inset = size
+            for (k in 0 until size) {
+                val x = if (right) bounds.right - 1 - k else bounds.left + k
+                val y = if (bottom) bounds.bottom - 1 - k else bounds.top + k
+                if (shapeRegion.contains(x, y)) {
+                    inset = k
+                    break
+                }
+            }
+            // The diagonal meets a corner of radius r at r * (1 - 1/sqrt(2)) from both sides.
+            out[corner] = min(size.toFloat(), inset / CORNER_INSET_PER_RADIUS)
+        }
     }
 
     private fun createFolderBlurDrawable(): BackgroundBlurDrawable? =
@@ -234,6 +277,26 @@ constructor(
         )
     }
 
+    override fun createGlassTailDrawable(
+        host: View,
+        baseColor: Int,
+        tail: Path,
+        body: GlassNeighbour,
+        backdrop: GlassBackdrop?,
+    ): GlassTailDrawable? {
+        if (!isGlassOn()) return null
+        return GlassTailDrawable(
+            host,
+            glassSpec,
+            baseColor,
+            tail,
+            body,
+            backdrop,
+            windowBlurFactory = ::createWindowBlur,
+            canBlur = { blurState.value },
+        )
+    }
+
     private fun createWindowBlur(host: View): WindowBlur? {
         val drawable = host.getViewRootImpl()?.createBackgroundBlurDrawable() ?: return null
         drawable.setBlurRadius(glassSpec.blurRadius.roundToInt())
@@ -265,5 +328,10 @@ constructor(
         override fun release() {
             drawable.setVisible(false, false)
         }
+    }
+
+    private companion object {
+        /** How far in from each side the diagonal meets a corner, per pixel of its radius. */
+        val CORNER_INSET_PER_RADIUS = 1f - 1f / sqrt(2f)
     }
 }

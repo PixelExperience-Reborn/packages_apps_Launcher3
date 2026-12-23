@@ -262,7 +262,8 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 // Set up the Folder background.
                 val isOpening = animationData.isOpening
                 val initialColor = Themes.getAttrColor(context, R.attr.folderPreviewColor)
-                val finalColor = Themes.getAttrColor(context, R.attr.folderBackgroundColor)
+                // PixelExperience: translucent when the open folder is frosted glass.
+                val finalColor = folder.openBackgroundColor
                 folderBackground.mutate()
                 folderBackground.setColor(if (isOpening) initialColor else finalColor)
                 // TODO: convert to spring animation?

@@ -177,7 +177,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun updateArrowColor() {
-        if (!Gravity.isVertical(mGravity)) {
+        // PixelExperience: a glass arrow joins the glass container next to it.
+        if (!Gravity.isVertical(mGravity) && !applyGlassToArrow()) {
             mArrow.background =
                 RoundedArrowDrawable(
                     mArrowWidth.toFloat(),

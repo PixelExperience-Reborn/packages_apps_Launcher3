@@ -28,6 +28,8 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
@@ -57,7 +59,9 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.graphics.glass.GlassBackdrop;
 import com.android.launcher3.graphics.glass.GlassDrawable;
+import com.android.launcher3.graphics.glass.GlassNeighbour;
 import com.android.launcher3.graphics.glass.GlassShape;
+import com.android.launcher3.graphics.glass.GlassTailDrawable;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.RunnableList;
@@ -144,6 +148,12 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     private boolean mGlass;
     @Nullable
     private GlassBackdrop mGlassBackdrop;
+    // The area of the glass arrow and of the container it grows out of, for each other.
+    private final RectF mGlassArea = new RectF();
+    private final float[] mGlassRadii = new float[8];
+    // The glass container whose edge runs on around the glass arrow.
+    @Nullable
+    private GlassDrawable mArrowJoin;
 
     public ArrowPopup(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
@@ -395,9 +405,7 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     public void show() {
         setupForDisplay();
         assignMarginsAndBackgrounds(this);
-        // A glass panel has no tail: the window blur can only be a rounded rectangle, so a blurred
-        // triangle would never match the panel. The panel keeps the place the tail leaves free.
-        if (shouldAddArrow() && !mGlass) {
+        if (shouldAddArrow()) {
             addArrow();
         }
         animateOpen();
@@ -435,7 +443,7 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
      * @param show If true, shows arrow (when applicable), otherwise hides arrow.
      */
     public void showArrow(boolean show) {
-        mArrow.setVisibility(show && shouldAddArrow() && !mGlass ? VISIBLE : INVISIBLE);
+        mArrow.setVisibility(show && shouldAddArrow() ? VISIBLE : INVISIBLE);
     }
 
     protected void addArrow() {
@@ -456,6 +464,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
 
     protected void updateArrowColor() {
         if (!Gravity.isVertical(mGravity)) {
+            if (applyGlassToArrow()) {
+                return;
+            }
             mArrow.setBackground(new RoundedArrowDrawable(
                     mArrowWidth, mArrowHeight, mArrowPointRadius,
                     mOutlineRadius, getMeasuredWidth(), getMeasuredHeight(),
@@ -464,6 +475,96 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
                     mArrowColor));
             setElevation(mElevation);
             mArrow.setElevation(mElevation);
+        }
+    }
+
+    /**
+     * Gives the arrow a frosted glass background when this popup is glass: it grows out of the
+     * glass container next to it, and the two share one edge.
+     *
+     * @return whether the arrow is glass now.
+     */
+    protected boolean applyGlassToArrow() {
+        disposeArrowGlass();
+        View neighbour = mGlass && !mIsArrowRotated ? getArrowNeighbour() : null;
+        if (neighbour == null || !(neighbour.getBackground() instanceof GlassDrawable body)) {
+            return false;
+        }
+        // The arrow pointing down, then turned to point at the icon.
+        Path tail = new Path();
+        RoundedArrowDrawable.addDownPointingRoundedTriangleToPath(
+                mArrowWidth, mArrowHeight, mArrowPointRadius, tail);
+        if (!mIsAboveIcon) {
+            Matrix flip = new Matrix();
+            flip.setScale(1, -1, mArrowWidth * 0.5f, mArrowHeight * 0.5f);
+            tail.transform(flip);
+        }
+        GlassTailDrawable glass = getBlurBackgroundHelper().createGlassTailDrawable(mArrow,
+                body.getSurfaceColor(), tail, out -> addArrowNeighbourArea(neighbour, out),
+                mGlassBackdrop);
+        if (glass == null) {
+            return false;
+        }
+        mArrow.setBackground(glass);
+        // A shadow would show through the translucent surface.
+        mArrow.setElevation(0f);
+        body.setEdgeJoin(out -> addArrowArea(neighbour, tail, out));
+        mArrowJoin = body;
+        return true;
+    }
+
+    /** The container that the arrow grows out of: the first one below it or the last above. */
+    @Nullable
+    private View getArrowNeighbour() {
+        int count = getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = getChildAt(mIsAboveIcon ? count - 1 - i : i);
+            if (child.getVisibility() == VISIBLE) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Adds the area of the glass container {@code neighbour}, in the coordinates of the arrow, to
+     * {@code out}. The positions are those of the layout: the popup scales about the arrow as it
+     * opens, so the container meets the arrow where it will be.
+     */
+    private boolean addArrowNeighbourArea(View neighbour, Path out) {
+        if (neighbour.getParent() != this
+                || !(neighbour.getBackground() instanceof GlassDrawable body)
+                || !body.resolveShape(mGlassArea, mGlassRadii)) {
+            return false;
+        }
+        mGlassArea.offset(getX() + neighbour.getLeft() - mArrow.getX(),
+                getY() + neighbour.getTop() - mArrow.getY());
+        out.addRoundRect(mGlassArea, mGlassRadii, Path.Direction.CW);
+        return true;
+    }
+
+    /**
+     * Adds the arrow's {@code tail}, in the coordinates of the glass container {@code neighbour},
+     * to {@code out}, while the arrow shows.
+     */
+    private boolean addArrowArea(View neighbour, Path tail, Path out) {
+        if (mArrow.getParent() == null || mArrow.getVisibility() != VISIBLE
+                || !(mArrow.getBackground() instanceof GlassTailDrawable)) {
+            return false;
+        }
+        out.addPath(tail, mArrow.getX() - getX() - neighbour.getLeft(),
+                mArrow.getY() - getY() - neighbour.getTop());
+        return true;
+    }
+
+    private void disposeArrowGlass() {
+        if (mArrowJoin != null) {
+            mArrowJoin.setEdgeJoin(null);
+            mArrowJoin = null;
+        }
+        if (mArrow.getBackground() instanceof GlassTailDrawable glass) {
+            glass.dispose();
+            mArrow.setBackground(null);
         }
     }
 
@@ -831,6 +932,7 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         mDeferContainerRemoval = false;
         getPopupContainer().removeView(this);
         getPopupContainer().removeView(mArrow);
+        disposeArrowGlass();
         if (mGlassBackdrop != null) {
             mGlassBackdrop.release();
             mGlassBackdrop = null;

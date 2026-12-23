@@ -44,8 +44,8 @@ class GlassSpec(
 )
 
 /**
- * The blur that the compositor draws behind the launcher window, for one glass surface. It is
- * given by the activity, as only it can reach the window.
+ * The blur that the compositor draws behind the launcher window, for one glass surface. It is given
+ * by the activity, as only it can reach the window.
  */
 interface WindowBlur {
     /**
@@ -85,8 +85,8 @@ fun interface GlassShape {
         @JvmStatic fun uniform(radius: Float): GlassShape = fixed(FloatArray(8) { radius })
 
         /**
-         * The rounded rectangle that [provider] gives as the outline of [host]: for views that
-         * clip their background to an animated outline.
+         * The rounded rectangle that [provider] gives as the outline of [host]: for views that clip
+         * their background to an animated outline.
          */
         @JvmStatic
         fun outline(host: View, provider: () -> ViewOutlineProvider?): GlassShape {
@@ -103,6 +103,15 @@ fun interface GlassShape {
             }
         }
     }
+}
+
+/** The area of a glass surface next to another one, such as the body and the tail of a popup. */
+fun interface GlassNeighbour {
+    /**
+     * Adds the area, in the coordinates of the host of the other surface, to [out]. Returns false
+     * when there is none now.
+     */
+    fun resolve(out: Path): Boolean
 }
 
 /**
@@ -131,6 +140,13 @@ class GlassDrawable(
     private val tintColor = withAlpha(baseColor, spec.tintAlpha)
     private val opaqueColor = withAlpha(baseColor, 255)
 
+    /** The colour of the surface, opaque: a surface that joins this one takes it too. */
+    @get:ColorInt
+    val surfaceColor: Int
+        get() = opaqueColor
+
+    private val hasEdge = spec.edgeWidth > 0f && Color.alpha(spec.edgeColor) > 0
+
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edgePaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -148,6 +164,13 @@ class GlassDrawable(
     private val checkRadii = FloatArray(8)
     private val edgeRect = RectF()
     private val edgeRadii = FloatArray(8)
+
+    // A surface that joins this one, such as the tail of a popup: the edge runs around both.
+    private var edgeJoin: GlassNeighbour? = null
+    private val joinPath = Path()
+    private val joinedPath = Path()
+    private val drawnJoinBounds = RectF()
+    private val checkJoinBounds = RectF()
 
     private val backdropBlur = backdrop?.let { BackdropBlur(spec.blurRadius) }
     private val drawnTransform = Matrix()
@@ -208,16 +231,51 @@ class GlassDrawable(
         fillPaint.color = modulate(tintColor)
         canvas.drawPath(path, fillPaint)
 
-        if (spec.edgeWidth > 0f && Color.alpha(spec.edgeColor) > 0) {
-            val inset = spec.edgeWidth / 2f
-            edgeRect.set(drawnRect)
-            edgeRect.inset(inset, inset)
-            for (i in 0 until 8) edgeRadii[i] = max(0f, drawnRadii[i] - inset)
-            edgePath.rewind()
-            edgePath.addRoundRect(edgeRect, edgeRadii, Path.Direction.CW)
+        drawnJoinBounds.setEmpty()
+        if (hasEdge) {
             edgePaint.color = modulate(spec.edgeColor)
-            canvas.drawPath(edgePath, edgePaint)
+            if (resolveJoin(joinPath, drawnJoinBounds)) {
+                // One edge around this surface and the one that joins it: the inner half of a
+                // stroke along the outline of both, in the part that lies on this surface.
+                joinedPath.set(path)
+                joinedPath.op(joinPath, Path.Op.UNION)
+                val save = canvas.save()
+                canvas.clipPath(path)
+                edgePaint.strokeWidth = spec.edgeWidth * 2f
+                canvas.drawPath(joinedPath, edgePaint)
+                edgePaint.strokeWidth = spec.edgeWidth
+                canvas.restoreToCount(save)
+            } else {
+                val inset = spec.edgeWidth / 2f
+                edgeRect.set(drawnRect)
+                edgeRect.inset(inset, inset)
+                for (i in 0 until 8) edgeRadii[i] = max(0f, drawnRadii[i] - inset)
+                edgePath.rewind()
+                edgePath.addRoundRect(edgeRect, edgeRadii, Path.Direction.CW)
+                canvas.drawPath(edgePath, edgePaint)
+            }
         }
+    }
+
+    /**
+     * Leaves the edge open where another glass surface joins this one, such as the tail of a popup,
+     * so that one edge runs around both. [join] gives the area of that surface in the coordinates
+     * of the host; null for none.
+     */
+    fun setEdgeJoin(join: GlassNeighbour?) {
+        if (edgeJoin !== join) {
+            edgeJoin = join
+            invalidateSelf()
+        }
+    }
+
+    /** Puts the area of the joining surface into [out] and its bounds into [outBounds]. */
+    private fun resolveJoin(out: Path, outBounds: RectF): Boolean {
+        out.rewind()
+        val join = edgeJoin ?: return false
+        if (!join.resolve(out) || out.isEmpty) return false
+        out.computeBounds(outBounds, true)
+        return true
     }
 
     /** Puts the area of this drawable and its corner radii into [outRect] and [outRadii]. */
@@ -245,6 +303,14 @@ class GlassDrawable(
             // The outline moved (reveal or expand animation): redraw every layer with it.
             invalidateSelf()
             return true
+        }
+        if (hasEdge && (edgeJoin != null || !drawnJoinBounds.isEmpty)) {
+            if (!resolveJoin(joinPath, checkJoinBounds)) checkJoinBounds.setEmpty()
+            if (checkJoinBounds != drawnJoinBounds) {
+                // The joining surface moved, came or went: open or close the edge with it.
+                invalidateSelf()
+                return true
+            }
         }
         if (
             backdrop != null &&
@@ -277,16 +343,7 @@ class GlassDrawable(
     }
 
     /** Opacity of the host on screen, with every parent's and this drawable's own. */
-    private fun effectiveAlpha(): Int {
-        var alpha = drawableAlpha / 255f
-        var view: View? = host
-        while (view != null) {
-            if (view.visibility != View.VISIBLE) return 0
-            alpha *= view.alpha * view.transitionAlpha
-            view = view.parent as? View
-        }
-        return (alpha * 255f).roundToInt().coerceIn(0, 255)
-    }
+    private fun effectiveAlpha(): Int = hostAlpha(host, drawableAlpha)
 
     /** How much the host is scaled on screen. */
     private fun hostScale(): Float {
@@ -340,8 +397,7 @@ class GlassDrawable(
 
     override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
         val changed = super.setVisible(visible, restart)
-        if (!visible) releaseWindowBlur()
-        else if (changed) invalidateSelf()
+        if (!visible) releaseWindowBlur() else if (changed) invalidateSelf()
         return changed
     }
 
@@ -382,12 +438,30 @@ class GlassDrawable(
     }
 
     companion object {
-        private fun withAlpha(color: Int, alpha: Int): Int =
+        /** [color] with the opacity [alpha] (0-255). */
+        @JvmStatic
+        fun withAlpha(color: Int, alpha: Int): Int =
             (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
         /**
-         * Puts the transform from the coordinates of [view] to those of its [ancestor] into
-         * [out]. Returns false when [ancestor] does not hold [view].
+         * Opacity (0-255) of [host] on screen: [drawableAlpha] with the opacity of the host and of
+         * every parent, or 0 when one of them is not visible.
+         */
+        @JvmStatic
+        fun hostAlpha(host: View, drawableAlpha: Int): Int {
+            var alpha = drawableAlpha / 255f
+            var view: View? = host
+            while (view != null) {
+                if (view.visibility != View.VISIBLE) return 0
+                alpha *= view.alpha * view.transitionAlpha
+                view = view.parent as? View
+            }
+            return (alpha * 255f).roundToInt().coerceIn(0, 255)
+        }
+
+        /**
+         * Puts the transform from the coordinates of [view] to those of its [ancestor] into [out].
+         * Returns false when [ancestor] does not hold [view].
          */
         @JvmStatic
         fun hostToAncestor(view: View, ancestor: View, out: Matrix): Boolean {
